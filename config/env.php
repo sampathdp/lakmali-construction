@@ -6,6 +6,13 @@
  */
 (function () {
     $envFile = dirname(__DIR__) . '/.env';
+    
+    // Fallback for live shared hosting server (security)
+    if (!file_exists($envFile)) {
+        $envFile = dirname(dirname(__DIR__)) . '../envs/construction.env';
+        
+    }
+
     if (!file_exists($envFile)) {
         return;
     }

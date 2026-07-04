@@ -24,14 +24,7 @@ if (in_array($host, ['localhost', '127.0.0.1', '::1'])) {
 }
 define('UPLOAD_PATH', BASE_PATH . '/uploads/');
 
-// ============================================
-// SECURITY HEADERS (defense-in-depth)
-// config.php runs on every request; .htaccess (mod_headers) is authoritative and
-// wins when present, but this PHP-level fallback keeps the same protections in
-// place even if .htaccess is ever not honored (e.g. AllowOverride None, or a
-// migration away from Apache). Required directly rather than via the SPL
-// autoloader, which is not registered yet at this point in the bootstrap.
-// ============================================
+
 require_once BASE_PATH . '/classes/Security.php';
 Security::setHeaders();
 
