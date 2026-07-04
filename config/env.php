@@ -9,8 +9,13 @@
     
     // Fallback for live shared hosting server (security)
     if (!file_exists($envFile)) {
+        // Try one level above document root
         $envFile = dirname(dirname(__DIR__)) . '../envs/construction.env';
         
+        if (!file_exists($envFile)) {
+            // Try another variation specifically for cPanel standard setups (e.g., /home/user/envs)
+            $envFile = dirname(dirname(dirname(__DIR__))) . '../envs/construction.env';
+        }
     }
 
     if (!file_exists($envFile)) {
