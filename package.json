@@ -1,0 +1,22 @@
+{
+  "name": "rentsystem",
+  "private": true,
+  "description": "Front-end library version manifest for RentSystem. This project has no build step and no npm-managed runtime — vendored files live under assets/ and a few libraries load from CDN in views/*.php. This file exists purely so vendored/CDN versions are explicit and auditable (e.g. `npm audit` against the pinned versions below), not to drive an install or build.",
+  "dependencies": {
+    "jquery": "3.7.1",
+    "bootstrap": "5.x",
+    "datatables.net": "vendored (see assets/js/plugin/datatables)",
+    "sweetalert2": "11.10.1",
+    "select2": "4.1.0",
+    "select2-bootstrap-5-theme": "1.3.0",
+    "fullcalendar": "5.10.1",
+    "moment": "2.29.4",
+    "chart.js": "vendored (see assets/js/plugin/chart.js)"
+  },
+  "notes": [
+    "select2 was pinned to the 4.1.0-rc.0 pre-release; upgraded to the stable 4.1.0 release (2026-07-04).",
+    "fullcalendar@5.10.1 is on an end-of-life major version (v6 is current). Not upgraded in this pass — v6 has breaking API changes (see FullCalendar's upgrade guide) and needs manual QA against views/Booking/index.php before switching.",
+    "moment@2.29.4 already includes the fix for CVE-2022-31129 (ReDoS). It is in maintenance mode upstream; plan a migration to date-fns or native Intl when convenient, but there is no known vulnerability in the pinned version today.",
+    "Re-run this audit whenever a CDN <script>/<link> version string changes in views/*.php, and keep this file in sync."
+  ]
+}

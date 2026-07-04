@@ -1,0 +1,26 @@
+# Secrets — never commit these
+.env
+.env.*
+!.env.example
+backup-system/credentials.json
+backup-system/token.json
+config/.local-dev
+
+# Logs
+logs/
+backup-system/logs/
+
+# Uploaded files
+uploads/
+
+# Backup files
+backup-system/backups/
+*.sql
+
+# Vendor directories
+vendor/
+node_modules/
+
+# OS noise
+.DS_Store
+Thumbs.db

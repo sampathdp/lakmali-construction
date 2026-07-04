@@ -1,0 +1,81 @@
+RewriteEngine On
+RewriteBase /
+
+# ---------- URL rewriting ----------
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# ---------- Directory listing ----------
+
+Options -Indexes
+
+# ---------- Hide server identity ----------
+
+ServerSignature Off
+
+# ---------- Block direct access to sensitive directories ----------
+
+RewriteRule ^config/ - [F,L]
+RewriteRule ^classes/ - [F,L]
+RewriteRule ^backup-system/ - [F,L]
+RewriteRule ^logs/ - [F,L]
+RewriteRule ^\.env - [F,L]
+RewriteRule ^\.env\.example - [F,L]
+
+# ---------- Block execution of PHP in upload directories ----------
+
+<FilesMatch "\.php$">
+<If "req_novary('%{REQUEST_URI}') =~ m|^/uploads/|">
+    Require all denied
+</If>
+</FilesMatch>
+
+# ---------- HTTP Security Headers ----------
+
+<IfModule mod_headers.c>
+    # Prevent clickjacking
+    Header always set X-Frame-Options "DENY"
+
+    # Prevent MIME-type sniffing
+    Header always set X-Content-Type-Options "nosniff"
+
+    # Enforce HTTPS for 1 year (enable only after confirming HTTPS works)
+    # Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+
+    # Basic XSS filter (legacy browsers)
+    Header always set X-XSS-Protection "1; mode=block"
+
+    # Referrer policy
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+    # Permissions policy — restrict unnecessary browser features
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+
+    # Content-Security-Policy
+    # Adjust the script-src / style-src allowlist to match your CDN usage
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' cdnjs.cloudflare.com cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' cdnjs.cloudflare.com cdn.jsdelivr.net fonts.googleapis.com; font-src 'self' fonts.gstatic.com cdnjs.cloudflare.com; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none';"
+
+    # Remove PHP version disclosure
+    Header unset X-Powered-By
+    Header always unset X-Powered-By
+
+</IfModule>
+
+# ---------- Block dangerous HTTP methods ----------
+
+<LimitExcept GET POST HEAD OPTIONS>
+    Require all denied
+</LimitExcept>
+
+# ---------- Deny access to dotfiles ----------
+
+<FilesMatch "^\.">
+Require all denied
+</FilesMatch>
+
+# ---------- Deny access to backup/SQL files ----------
+
+<FilesMatch "\.(sql|bak|log|env)$">
+Require all denied
+</FilesMatch>

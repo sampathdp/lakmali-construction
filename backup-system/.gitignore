@@ -1,0 +1,5 @@
+vendor/
+backups/*.sql
+logs/backup.log
+.env
+credentials.json
