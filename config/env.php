@@ -5,13 +5,8 @@
  * Must be required BEFORE any getenv() call.
  */
 (function () {
-    $possiblePaths = [
-        dirname(__DIR__) . '/.env',
-        '/home/zemimycf/envs/plastic-blangoda.env',
-        '/home/zemimycf/envs/construction.env',
-        dirname(dirname(__DIR__)) . '/envs/construction.env',
+    $possiblePaths = [ 
         dirname(dirname(__DIR__)) . '/../envs/construction.env',
-        dirname(dirname(dirname(__DIR__))) . '/envs/construction.env',
         dirname(dirname(dirname(__DIR__))) . '/../envs/construction.env'
     ];
     
