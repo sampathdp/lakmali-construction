@@ -5,20 +5,25 @@
  * Must be required BEFORE any getenv() call.
  */
 (function () {
-    $envFile = dirname(__DIR__) . '/.env';
+    $possiblePaths = [
+        dirname(__DIR__) . '/.env',
+        '/home/zemimycf/envs/plastic-blangoda.env',
+        '/home/zemimycf/envs/construction.env',
+        dirname(dirname(__DIR__)) . '/envs/construction.env',
+        dirname(dirname(__DIR__)) . '/../envs/construction.env',
+        dirname(dirname(dirname(__DIR__))) . '/envs/construction.env',
+        dirname(dirname(dirname(__DIR__))) . '/../envs/construction.env'
+    ];
     
-    // Fallback for live shared hosting server (security)
-    if (!file_exists($envFile)) {
-        // Try one level above document root
-        $envFile = dirname(dirname(__DIR__)) . '../envs/construction.env';
-        
-        if (!file_exists($envFile)) {
-            // Try another variation specifically for cPanel standard setups (e.g., /home/user/envs)
-            $envFile = dirname(dirname(dirname(__DIR__))) . '../envs/construction.env';
+    $envFile = false;
+    foreach ($possiblePaths as $path) {
+        if (file_exists($path)) {
+            $envFile = $path;
+            break;
         }
     }
 
-    if (!file_exists($envFile)) {
+    if (!$envFile) {
         return;
     }
     $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);

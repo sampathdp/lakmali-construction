@@ -46,13 +46,13 @@ if (!IS_PRODUCTION) {
     ini_set('display_errors', 1);
 } else {
     // Production Server — credentials MUST come from environment / .env file
-    $dbHost = getenv('DB_HOST_PROD');
-    $dbName = getenv('DB_NAME_PROD');
-    $dbUser = getenv('DB_USER_PROD');
-    $dbPass = getenv('DB_PASS_PROD');
+    $dbHost = getenv('DB_HOST');
+    $dbName = getenv('DB_NAME');
+    $dbUser = getenv('DB_USER');
+    $dbPass = getenv('DB_PASS');
 
     if ($dbHost === false || $dbName === false || $dbUser === false || $dbPass === false) {
-        error_log('FATAL: Required database environment variables are not set (DB_HOST_PROD, DB_NAME_PROD, DB_USER_PROD, DB_PASS_PROD).');
+        error_log('FATAL: Required database environment variables are not set. Looked for DB_HOST_PROD/DB_HOST, DB_NAME_PROD/DB_NAME, etc.');
         die('Application configuration error. Please contact the administrator.');
     }
 
