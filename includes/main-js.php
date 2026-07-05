@@ -57,6 +57,25 @@
         window.Swal = Swal;
     }
 
+    /**
+     * Global Utility: Show Alert
+     * Uses SweetAlert2 toast notification.
+     */
+    window.showAlert = function(type, message) {
+        if (typeof Swal !== 'undefined') {
+            const Toast = Swal.mixin({
+                toast: true,
+                position: "top-end",
+                showConfirmButton: false,
+                timer: 5000,
+                timerProgressBar: true,
+            });
+            Toast.fire({ icon: type, title: message });
+        } else {
+            alert(message);
+        }
+    };
+
     // Global AJAX Preloader & CSRF Handling
     if (typeof jQuery !== 'undefined') {
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';

@@ -127,7 +127,7 @@ try {
                     'income' => $stats['total_income'],
                     'expense' => $stats['total_expenses'],
                     'materials' => $stats['total_materials'],
-                    'salaries' => $stats['total_salaries'],
+                    'sub_orders' => $stats['total_sub_orders'],
                     'net_profit' => $stats['net_profit']
                 ];
             }

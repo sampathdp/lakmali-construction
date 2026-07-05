@@ -4,8 +4,14 @@ class SalaryPayment
     public $id;
     public $company_id;
     public $employee_id;
-    public $project_id;
-    public $amount;
+    public $project_id; // Keeping for legacy, but not used actively
+    public $month;
+    public $year;
+    public $total_days_worked;
+    public $gross_amount;
+    public $advance_deducted;
+    public $net_amount;
+    public $amount; // Legacy
     public $payment_date;
     public $period_note;
     public $notes;
@@ -28,6 +34,12 @@ class SalaryPayment
             $this->company_id = $row['company_id'];
             $this->employee_id = $row['employee_id'];
             $this->project_id = $row['project_id'];
+            $this->month = $row['month'];
+            $this->year = $row['year'];
+            $this->total_days_worked = $row['total_days_worked'];
+            $this->gross_amount = $row['gross_amount'];
+            $this->advance_deducted = $row['advance_deducted'];
+            $this->net_amount = $row['net_amount'];
             $this->amount = $row['amount'];
             $this->payment_date = $row['payment_date'];
             $this->period_note = $row['period_note'];
@@ -38,12 +50,19 @@ class SalaryPayment
     }
 
     public function create(){
-        $query = "INSERT INTO `salary_payments` (`company_id`, `employee_id`, `project_id`, `amount`, `payment_date`, `period_note`, `notes`) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        $query = "INSERT INTO `salary_payments` 
+            (`company_id`, `employee_id`, `month`, `year`, `total_days_worked`, `gross_amount`, `advance_deducted`, `net_amount`, `amount`, `payment_date`, `period_note`, `notes`) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         $success = $this->db->prepareExecute($query, [
             $this->company_id,
             $this->employee_id,
-            $this->project_id,
-            $this->amount,
+            $this->month,
+            $this->year,
+            $this->total_days_worked,
+            $this->gross_amount,
+            $this->advance_deducted,
+            $this->net_amount,
+            $this->net_amount, // fallback for legacy amount column
             $this->payment_date,
             $this->period_note,
             $this->notes
@@ -58,11 +77,18 @@ class SalaryPayment
     public function update(){
         if(!$this->id) return false;
 
-        $query = "UPDATE `salary_payments` SET employee_id = ?, project_id = ?, amount = ?, payment_date = ?, period_note = ?, notes = ? WHERE id = ? AND company_id = ?";
+        $query = "UPDATE `salary_payments` SET 
+            employee_id = ?, month = ?, year = ?, total_days_worked = ?, gross_amount = ?, advance_deducted = ?, net_amount = ?, amount = ?, payment_date = ?, period_note = ?, notes = ? 
+            WHERE id = ? AND company_id = ?";
         return $this->db->prepareExecute($query, [
             $this->employee_id,
-            $this->project_id,
-            $this->amount,
+            $this->month,
+            $this->year,
+            $this->total_days_worked,
+            $this->gross_amount,
+            $this->advance_deducted,
+            $this->net_amount,
+            $this->net_amount,
             $this->payment_date,
             $this->period_note,
             $this->notes,
@@ -79,7 +105,7 @@ class SalaryPayment
     }
 
     public function getAll() {
-        $query = "SELECT s.*, p.name AS project_name, e.name AS employee_name FROM salary_payments s LEFT JOIN projects p ON s.project_id = p.id LEFT JOIN employees e ON s.employee_id = e.id WHERE s.company_id = ? ORDER BY s.payment_date DESC";
+        $query = "SELECT s.*, e.name AS employee_name FROM salary_payments s LEFT JOIN employees e ON s.employee_id = e.id WHERE s.company_id = ? ORDER BY s.payment_date DESC";
         $result = $this->db->prepareSelect($query, [$this->company_id]);
         $salaries = [];
         while ($row = $result->fetch(PDO::FETCH_ASSOC)) {
@@ -106,10 +132,9 @@ class SalaryPayment
 
     public function all(){
         $query = "
-            SELECT s.*, e.name as employee_name, p.name as project_name 
+            SELECT s.*, e.name as employee_name
             FROM `salary_payments` s 
             LEFT JOIN `employees` e ON s.employee_id = e.id 
-            LEFT JOIN `projects` p ON s.project_id = p.id
             WHERE s.company_id = ? 
             ORDER BY s.payment_date DESC
         ";
@@ -127,6 +152,12 @@ class SalaryPayment
             'company_id' => $this->company_id,
             'employee_id' => $this->employee_id,
             'project_id' => $this->project_id,
+            'month' => $this->month,
+            'year' => $this->year,
+            'total_days_worked' => $this->total_days_worked,
+            'gross_amount' => $this->gross_amount,
+            'advance_deducted' => $this->advance_deducted,
+            'net_amount' => $this->net_amount,
             'amount' => $this->amount,
             'payment_date' => $this->payment_date,
             'period_note' => $this->period_note,

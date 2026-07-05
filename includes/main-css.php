@@ -36,3 +36,4 @@ if (!defined('BASE_URL')) {
 <link rel="stylesheet" href="<?php echo asset('css/plugins.min.css'); ?>">
 <link rel="stylesheet" href="<?php echo asset('css/admin.min.css'); ?>">
 <link rel="stylesheet" href="<?php echo asset('css/custom.css'); ?>">
+<link rel="stylesheet" href="<?php echo asset('css/premium.css?v='.time()); ?>">

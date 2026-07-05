@@ -29,14 +29,14 @@ $(document).ready(function () {
       let footerHtml = '<tr>';
 
       if (type === 'pnl') {
-          headerHtml += '<th>Project</th><th>Income</th><th>Expenses</th><th>Materials</th><th>Salaries</th><th>Net Profit</th>';
+          headerHtml += '<th>Project</th><th>Income</th><th>Expenses</th><th>Materials</th><th>Sub Orders</th><th>Net Profit</th>';
           footerHtml += '<th>Totals</th><th></th><th></th><th></th><th></th><th></th>';
           columns = [
               { data: 'project_name' },
               { data: 'income', render: fmtMoney },
               { data: 'expense', render: fmtMoney },
               { data: 'materials', render: fmtMoney },
-              { data: 'salaries', render: fmtMoney },
+              { data: 'sub_orders', render: fmtMoney },
               { 
                   data: 'net_profit', 
                   render: function(data) {
@@ -66,14 +66,31 @@ $(document).ready(function () {
               { data: 'amount', render: fmtMoney }
           ];
       } else if (type === 'salary') {
-          headerHtml += '<th>Date</th><th>Employee</th><th>Project</th><th>Period</th><th>Amount</th>';
-          footerHtml += '<th colspan="4" class="text-end">Total Salaries:</th><th></th>';
+          headerHtml += '<th>Date</th><th>Employee</th><th>Project</th><th>Period</th><th>Gross</th><th>Advance</th><th>Net Paid</th>';
+          footerHtml += '<th colspan="4" class="text-end">Total Salaries:</th><th></th><th></th><th></th>';
           columns = [
               { data: 'payment_date' },
               { data: 'employee_name' },
               { data: 'project_name' },
               { data: 'period_note' },
-              { data: 'amount', render: fmtMoney }
+              { 
+                  data: null, 
+                  render: function(data, type, row) { 
+                      return fmtMoney(row.gross_amount || row.amount); 
+                  } 
+              },
+              { 
+                  data: 'advance_deducted', 
+                  render: function(data) {
+                      return `<span class="text-danger">${fmtMoney(data || 0)}</span>`;
+                  } 
+              },
+              { 
+                  data: null, 
+                  render: function(data, type, row) { 
+                      return `<span class="fw-bold text-success">${fmtMoney(row.net_amount || row.amount)}</span>`;
+                  } 
+              }
           ];
       }
 
@@ -95,11 +112,7 @@ $(document).ready(function () {
               dataSrc: "data",
           },
           columns: columns,
-          dom: '<"row"<"col-sm-12 col-md-6"B><"col-sm-12 col-md-6"f>>rt<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
-          buttons: [
-              { extend: 'csv', className: 'btn btn-sm btn-outline-primary', text: '<i class="fas fa-file-csv me-1"></i> CSV' },
-              { extend: 'print', className: 'btn btn-sm btn-outline-secondary', text: '<i class="fas fa-print me-1"></i> Print' }
-          ],
+          dom: '<"row"<"col-sm-12 col-md-6"l><"col-sm-12 col-md-6"f>>rt<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
           footerCallback: function (row, data, start, end, display) {
               let api = this.api();
               
@@ -114,6 +127,14 @@ $(document).ready(function () {
                       }
                       $(api.column(i).footer()).html(`<span class="fw-bold ${color}">${fmtMoney(total)}</span>`);
                   }
+              } else if (type === 'salary') {
+                  let grossTotal = api.column(4, { page: 'current' }).data().reduce((a, b) => parseFloat(a) + parseFloat(b.gross_amount || b.amount || 0), 0);
+                  let advTotal = api.column(5, { page: 'current' }).data().reduce((a, b) => parseFloat(a) + parseFloat(b || 0), 0);
+                  let netTotal = api.column(6, { page: 'current' }).data().reduce((a, b) => parseFloat(a) + parseFloat(b.net_amount || b.amount || 0), 0);
+                  
+                  $(api.column(4).footer()).html(`<span class="fw-bold">${fmtMoney(grossTotal)}</span>`);
+                  $(api.column(5).footer()).html(`<span class="fw-bold text-danger">${fmtMoney(advTotal)}</span>`);
+                  $(api.column(6).footer()).html(`<span class="fw-bold text-success">${fmtMoney(netTotal)}</span>`);
               } else {
                   let total = api.column(4, { page: 'current' }).data().reduce((a, b) => parseFloat(a) + parseFloat(b), 0);
                   $(api.column(4).footer()).html(`<span class="fw-bold">Rs. ${parseFloat(total).toFixed(2)}</span>`);

@@ -178,8 +178,8 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                                     <span class="fw-bold text-danger">- Rs. <?php echo number_format($pnl['total_materials'], 2); ?></span>
                                 </div>
                                 <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
-                                    <span class="text-muted">Salary Payments</span>
-                                    <span class="fw-bold text-danger">- Rs. <?php echo number_format($pnl['total_salaries'], 2); ?></span>
+                                    <span class="text-muted">Sub-Contractor Costs</span>
+                                    <span class="fw-bold text-danger">- Rs. <?php echo number_format($pnl['total_sub_orders'], 2); ?></span>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-center">
                                     <span class="fw-bold text-uppercase">Net Profit/Loss</span>
@@ -205,8 +205,8 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                                     <span class="fw-bold text-danger">- Rs. <?php echo number_format($pnl['materials_paid'], 2); ?></span>
                                 </div>
                                 <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
-                                    <span class="text-muted">Cash Paid (Salaries)</span>
-                                    <span class="fw-bold text-danger">- Rs. <?php echo number_format($pnl['total_salaries'], 2); ?></span>
+                                    <span class="text-muted">Cash Paid (Sub Orders)</span>
+                                    <span class="fw-bold text-danger">- Rs. <?php echo number_format($pnl['total_sub_orders'], 2); ?></span>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-center">
                                     <span class="fw-bold text-uppercase">Net Cash on Hand</span>
@@ -350,29 +350,28 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                                             <tbody></tbody>
                                         </table>
                                     </div>
-                    <!-- Salary Payments Tracking -->
+                    <!-- Sub Orders Tracking -->
                     <div class="row g-4 mb-4">
                         <div class="col-12">
                             <div class="data-card">
                                 <div class="data-card-header d-flex justify-content-between align-items-center">
-                                    <h5 class="mb-0 fw-bold d-flex align-items-center"><div class="icon-circle bg-warning-subtle"><i class="fas fa-users"></i></div>Salary Payments</h5>
+                                    <h5 class="mb-0 fw-bold d-flex align-items-center"><div class="icon-circle bg-warning-subtle"><i class="fas fa-truck-loading"></i></div>Sub Orders</h5>
                                     <div>
-                                        <button class="btn btn-sm btn-warning text-dark px-3 shadow-sm rounded-pill" data-bs-toggle="modal" data-bs-target="#salaryModal">
-                                            <i class="fas fa-plus me-1"></i> Record Salary Payment
+                                        <button class="btn btn-sm btn-warning text-dark px-3 shadow-sm rounded-pill" data-bs-toggle="modal" data-bs-target="#subOrderModal">
+                                            <i class="fas fa-plus me-1"></i> Add Sub Order
                                         </button>
                                     </div>
                                 </div>
                                 <div class="data-card-body">
                                     <div class="table-responsive">
-                                        <table id="salariesTable" class="table table-hover dt-responsive nowrap" style="width:100%">
+                                        <table id="subOrdersTable" class="table table-hover dt-responsive nowrap" style="width:100%">
                                             <thead>
                                                 <tr>
                                                     <th>#</th>
                                                     <th>Date</th>
-                                                    <th>Employee</th>
-                                                    <th>Role</th>
+                                                    <th>Contractor</th>
+                                                    <th>Order Details</th>
                                                     <th>Amount</th>
-                                                    <th>Period Note</th>
                                                     <th class="text-end">Actions</th>
                                                 </tr>
                                             </thead>
@@ -383,7 +382,6 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                             </div>
                         </div>
                     </div>
-
                 </div>
             </div>
         </div>
@@ -394,11 +392,11 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <form id="incomeForm" class="needs-validation" novalidate>
-                    <div class="modal-header bg-success">
-                        <h5 class="modal-title text-white" id="incomeModalLabel">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="incomeModalLabel">
                             <i class="fas fa-plus-circle me-2"></i>Record Income
                         </h5>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
                     <div class="modal-body p-4">
                         <input type="hidden" id="income_id" name="id">
@@ -447,11 +445,11 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <form id="expenseForm" class="needs-validation" novalidate enctype="multipart/form-data">
-                    <div class="modal-header bg-danger">
-                        <h5 class="modal-title text-white" id="expenseModalLabel">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="expenseModalLabel">
                             <i class="fas fa-minus-circle me-2"></i>Record Expense
                         </h5>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
                     <div class="modal-body p-4">
                         <input type="hidden" id="expense_id" name="id">
@@ -499,11 +497,11 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <form id="purchaseForm" class="needs-validation" novalidate>
-                    <div class="modal-header bg-info text-white">
+                    <div class="modal-header">
                         <h5 class="modal-title" id="purchaseModalLabel">
                             <i class="fas fa-plus-circle me-2"></i>Record Material Purchase
                         </h5>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
                     <div class="modal-body p-4">
                         <input type="hidden" id="purchase_id" name="id">
@@ -614,50 +612,43 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
         </div>
     </div>
 
-    <!-- Salary Payment Modal -->
-    <div class="modal fade" id="salaryModal" tabindex="-1" aria-hidden="true">
+    <!-- Sub Order Modal -->
+    <div class="modal fade" id="subOrderModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <form id="salaryForm" class="needs-validation" novalidate>
-                    <div class="modal-header bg-warning">
-                        <h5 class="modal-title text-dark" id="salaryModalLabel">
-                            <i class="fas fa-money-check-alt me-2"></i>Record Salary Payment
+                <form id="subOrderForm" class="needs-validation" novalidate>
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="subOrderModalLabel">
+                            <i class="fas fa-truck-loading me-2"></i>Add Sub Order
                         </h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
                     <div class="modal-body p-4">
-                        <input type="hidden" id="salary_id" name="id">
+                        <input type="hidden" id="suborder_id" name="id">
                         
                         <div class="row g-3">
                             <div class="col-md-12">
-                                <label for="salary_employee_id" class="form-label">Employee <span class="text-danger">*</span></label>
-                                <select class="form-select" id="salary_employee_id" required>
-                                    <option value="">Select Employee</option>
-                                    <!-- Populated via JS -->
-                                </select>
+                                <label for="suborder_contractor_name" class="form-label">Contractor Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="suborder_contractor_name" required>
                             </div>
                             <div class="col-md-6">
-                                <label for="salary_amount" class="form-label">Amount (Rs.) <span class="text-danger">*</span></label>
-                                <input type="number" step="0.01" min="0.01" class="form-control fw-bold" id="salary_amount" required>
+                                <label for="suborder_amount" class="form-label">Amount (Rs.) <span class="text-danger">*</span></label>
+                                <input type="number" step="0.01" min="0.01" class="form-control fw-bold" id="suborder_amount" required>
                             </div>
                             <div class="col-md-6">
-                                <label for="salary_payment_date" class="form-label">Payment Date <span class="text-danger">*</span></label>
-                                <input type="date" class="form-control" id="salary_payment_date" required>
+                                <label for="suborder_date" class="form-label">Date <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" id="suborder_date" required>
                             </div>
                             <div class="col-md-12">
-                                <label for="salary_period_note" class="form-label">Period / Note</label>
-                                <input type="text" class="form-control" id="salary_period_note" placeholder="e.g. Week 1, June 2026">
-                            </div>
-                            <div class="col-md-12">
-                                <label for="salary_notes" class="form-label">Additional Notes</label>
-                                <textarea class="form-control" id="salary_notes" rows="2"></textarea>
+                                <label for="suborder_details" class="form-label">Order Details / Notes</label>
+                                <textarea class="form-control" id="suborder_details" rows="3" required></textarea>
                             </div>
                         </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-warning text-dark" id="saveSalaryBtn">
-                            <i class="fas fa-save me-1"></i>Save Record
+                        <button type="submit" class="btn btn-warning text-dark" id="saveSubOrderBtn">
+                            <i class="fas fa-save me-1"></i>Save Sub Order
                         </button>
                     </div>
                 </form>
@@ -671,6 +662,6 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
     <script src="<?php echo ajax_asset('js/income.js'); ?>"></script>
     <script src="<?php echo ajax_asset('js/expense.js'); ?>"></script>
     <script src="<?php echo ajax_asset('js/material_purchase.js'); ?>"></script>
-    <script src="<?php echo ajax_asset('js/salary_payment.js'); ?>"></script>
+    <script src="<?php echo ajax_asset('js/project_suborder.js'); ?>"></script>
 </body>
 </html>

@@ -131,7 +131,7 @@ class Project
             'total_materials' => 0.00,
             'materials_paid' => 0.00,
             'materials_pending' => 0.00,
-            'total_salaries' => 0.00
+            'total_sub_orders' => 0.00
         ];
 
         // Income
@@ -150,13 +150,13 @@ class Project
             $stats['materials_paid'] = $stats['total_materials'] - $stats['materials_pending'];
         }
 
-        // Salaries
-        $res = $this->db->prepareSelect("SELECT SUM(amount) as val FROM salary_payments WHERE project_id = ?", [$this->id]);
-        if($res && $row = $res->fetch()) $stats['total_salaries'] = (float)$row['val'];
+        // Sub Orders
+        $res = $this->db->prepareSelect("SELECT SUM(amount) as val FROM project_sub_orders WHERE project_id = ?", [$this->id]);
+        if($res && $row = $res->fetch()) $stats['total_sub_orders'] = (float)$row['val'];
 
         // Calculations
-        $stats['total_costs_accrual'] = $stats['total_expenses'] + $stats['total_materials'] + $stats['total_salaries'];
-        $stats['total_costs_cash'] = $stats['total_expenses'] + $stats['materials_paid'] + $stats['total_salaries'];
+        $stats['total_costs_accrual'] = $stats['total_expenses'] + $stats['total_materials'] + $stats['total_sub_orders'];
+        $stats['total_costs_cash'] = $stats['total_expenses'] + $stats['materials_paid'] + $stats['total_sub_orders'];
         
         $stats['net_profit'] = $stats['total_income'] - $stats['total_costs_accrual'];
         $stats['cash_position'] = $stats['total_income'] - $stats['total_costs_cash'];
