@@ -4,6 +4,7 @@ require_once '../../classes/Includes.php';
 
 
 requirePagePermission('View');
+$loadDashboardScripts = true;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -14,45 +15,106 @@ requirePagePermission('View');
     <?php include '../../includes/main-css.php'; ?>
     <style>
         :root {
-            --primary-color: #059669;
-            --primary-hover: #047857;
+            --primary-color: #3b82f6;
+            --primary-hover: #2563eb;
             --secondary-color: #64748b;
-            --success-color: #059669;
-            --warning-color: #d97706;
-            --danger-color: #dc2626;
-            --info-color: #0891b2;
-            --border-color: #e2e8f0;
-            --bg-light: #f8fafc;
-            --text-dark: #1e293b;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --info-color: #0ea5e9;
+            --border-color: rgba(226, 232, 240, 0.8);
+            --bg-light: #f1f5f9;
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --text-dark: #0f172a;
             --text-muted: #64748b;
-            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+            --shadow-md: 0 10px 25px -5px rgba(0,0,0,0.05), 0 8px 10px -6px rgba(0,0,0,0.01);
+            --shadow-glow: 0 0 15px rgba(59, 130, 246, 0.3);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.4);
         }
-        body { background-color: var(--bg-light); font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+        body { background-color: var(--bg-light); font-family: 'Inter', 'Outfit', sans-serif; }
         .content { margin-top: 70px; padding: 1.5rem; }
         @media (min-width: 768px) { .content { padding: 2rem; } }
-        .page-header { background: linear-gradient(135deg, #0f172a 0%, #334155 100%); border-radius: 12px; box-shadow: var(--shadow-sm); margin-bottom: 1.5rem; padding: 1.5rem 2rem; color: #fff; }
-        .page-header-content { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
-        .page-header .title-section h1 { font-size: 1.5rem; font-weight: 700; margin: 0; }
-        .page-header .title-section p { font-size: 0.9rem; opacity: 0.9; margin: 0.25rem 0 0; }
+        
+        .page-header { 
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); 
+            border-radius: 16px; 
+            box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.5); 
+            margin-bottom: 2rem; 
+            padding: 2rem 2.5rem; 
+            color: #fff; 
+            position: relative;
+            overflow: hidden;
+        }
+        .page-header::after {
+            content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%);
+            opacity: 0.5; pointer-events: none;
+        }
+        .page-header .title-section h1 { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.025em; margin: 0; }
+        .page-header .title-section p { font-size: 0.95rem; color: #cbd5e1; margin: 0.5rem 0 0; font-weight: 400; }
+        
         .kpi-card { 
-            background: #fff; border-radius: 12px; padding: 1.5rem; 
-            border: 1px solid #e2e8f0; box-shadow: var(--shadow-sm); 
-            transition: transform 0.2s; height: 100%;
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 16px; 
+            padding: 1.75rem; 
+            border: var(--glass-border); 
+            box-shadow: var(--shadow-sm); 
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+            height: 100%;
+            position: relative;
+            overflow: hidden;
         }
-        .kpi-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+        .kpi-card::before {
+            content: ''; position: absolute; left: 0; top: 0; height: 100%; width: 4px;
+            background: var(--primary-color); opacity: 0.8; transition: width 0.3s ease;
+        }
+        .kpi-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-md); }
+        .kpi-card:hover::before { width: 6px; }
+        
+        .kpi-card.border-primary::before { background: var(--primary-color); }
+        .kpi-card.border-success::before { background: var(--success-color); }
+        .kpi-card.border-danger::before { background: var(--danger-color); }
+        .kpi-card.border-warning::before { background: var(--warning-color); }
+        
         .kpi-icon { 
-            width: 48px; height: 48px; border-radius: 12px; 
-            display: flex; align-items: center; justify-content: center; font-size: 1.5rem; 
+            width: 52px; height: 52px; border-radius: 14px; 
+            display: flex; align-items: center; justify-content: center; font-size: 1.4rem; 
+            transition: transform 0.3s ease;
         }
-        .kpi-label { font-size: 0.875rem; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
-        .kpi-value { font-size: 1.75rem; font-weight: 700; color: #1e293b; margin-bottom: 0; }
+        .kpi-card:hover .kpi-icon { transform: scale(1.1) rotate(5deg); }
+        
+        .kpi-label { font-size: 0.8rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem; }
+        .kpi-value { font-size: 1.85rem; font-weight: 800; color: var(--text-dark); margin-bottom: 0; letter-spacing: -0.025em; }
+        
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border-radius: 16px;
+            border: var(--glass-border);
+            box-shadow: var(--shadow-sm);
+            transition: box-shadow 0.3s ease;
+        }
+        .card:hover { box-shadow: var(--shadow-md); }
+        .card-header { background: transparent !important; padding: 1.5rem 1.5rem 1rem; border-bottom: 1px solid var(--border-color) !important; }
+        .card-title { font-weight: 700; color: var(--text-dark); font-size: 1.1rem; }
         
         .alert-card {
-            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-            color: white; border-radius: 12px; padding: 1.5rem;
-            box-shadow: 0 10px 15px -3px rgba(220, 38, 38, 0.3);
+            background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+            color: white; border-radius: 16px; padding: 2rem;
+            box-shadow: 0 10px 25px -5px rgba(239, 68, 68, 0.4);
+            transition: transform 0.3s ease;
+            position: relative;
+            overflow: hidden;
         }
+        .alert-card::after {
+            content: ''; position: absolute; top: -50%; right: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 60%);
+            pointer-events: none;
+        }
+        .alert-card:hover { transform: translateY(-5px); box-shadow: 0 15px 30px -5px rgba(239, 68, 68, 0.5); }
     </style>
 </head>
 <body>
@@ -77,9 +139,9 @@ requirePagePermission('View');
                     <!-- KPI Cards -->
                     <div class="row g-4 mb-4">
                         <div class="col-sm-6 col-xl-3">
-                            <div class="kpi-card border-bottom border-4 border-primary">
+                            <div class="kpi-card border-primary">
                                 <div class="d-flex align-items-center">
-                                    <div class="kpi-icon bg-primary bg-opacity-10 text-primary me-3">
+                                    <div class="kpi-icon bg-primary text-white me-3">
                                         <i class="fas fa-brush"></i>
                                     </div>
                                     <div>
@@ -90,9 +152,9 @@ requirePagePermission('View');
                             </div>
                         </div>
                         <div class="col-sm-6 col-xl-3">
-                            <div class="kpi-card border-bottom border-4 border-success">
+                            <div class="kpi-card border-success">
                                 <div class="d-flex align-items-center">
-                                    <div class="kpi-icon bg-success bg-opacity-10 text-success me-3">
+                                    <div class="kpi-icon bg-success text-white me-3">
                                         <i class="fas fa-arrow-down"></i>
                                     </div>
                                     <div>
@@ -103,9 +165,9 @@ requirePagePermission('View');
                             </div>
                         </div>
                         <div class="col-sm-6 col-xl-3">
-                            <div class="kpi-card border-bottom border-4 border-danger">
+                            <div class="kpi-card border-danger">
                                 <div class="d-flex align-items-center">
-                                    <div class="kpi-icon bg-danger bg-opacity-10 text-danger me-3">
+                                    <div class="kpi-icon bg-danger text-white me-3">
                                         <i class="fas fa-arrow-up"></i>
                                     </div>
                                     <div>
@@ -116,15 +178,55 @@ requirePagePermission('View');
                             </div>
                         </div>
                         <div class="col-sm-6 col-xl-3">
-                            <div class="kpi-card border-bottom border-4" id="kpi-profit-card">
+                            <div class="kpi-card border-warning" id="kpi-profit-card">
                                 <div class="d-flex align-items-center">
-                                    <div class="kpi-icon bg-light text-dark me-3" id="kpi-profit-icon">
+                                    <div class="kpi-icon bg-warning text-white me-3" id="kpi-profit-icon">
                                         <i class="fas fa-chart-pie"></i>
                                     </div>
                                     <div>
                                         <div class="kpi-label">Overall Profit/Loss</div>
                                         <div class="kpi-value" id="kpi-net-profit">Rs. 0.00</div>
                                     </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-4 mb-4">
+                        <!-- Revenue vs Expense Line Chart -->
+                        <div class="col-12">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-header bg-white border-bottom pt-4 pb-3">
+                                    <h5 class="card-title mb-0 fw-bold"><i class="fas fa-chart-line me-2 text-primary"></i>Income vs Expenses (Last 6 Months)</h5>
+                                </div>
+                                <div class="card-body" style="position: relative; height: 320px; width: 100%;">
+                                    <canvas id="trendLineChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-4 mb-4">
+                        <!-- Expense Breakdown Pie Chart -->
+                        <div class="col-12 col-lg-6">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-header bg-white border-bottom pt-4 pb-3">
+                                    <h5 class="card-title mb-0 fw-bold"><i class="fas fa-chart-pie me-2 text-warning"></i>Global Expense Breakdown</h5>
+                                </div>
+                                <div class="card-body" style="position: relative; height: 260px; width: 100%;">
+                                    <canvas id="expensePieChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Ongoing Projects Budget vs Spent Bar Chart -->
+                        <div class="col-12 col-lg-6">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-header bg-white border-bottom pt-4 pb-3">
+                                    <h5 class="card-title mb-0 fw-bold"><i class="fas fa-chart-bar me-2 text-info"></i>Budget vs Spent (Ongoing)</h5>
+                                </div>
+                                <div class="card-body" style="position: relative; height: 260px; width: 100%;">
+                                    <canvas id="projectsBarChart"></canvas>
                                 </div>
                             </div>
                         </div>

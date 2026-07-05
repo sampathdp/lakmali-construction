@@ -79,6 +79,39 @@ try {
             ];
         }
 
+        // 7. Last 6 Months Trend
+        $trendData = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $m = date('Y-m', strtotime("-$i months"));
+            $mLabel = date('M Y', strtotime("-$i months"));
+            
+            // Income for $m
+            $q = "SELECT SUM(amount) as t FROM incomes WHERE company_id = ? AND DATE_FORMAT(payment_date, '%Y-%m') = ?";
+            $res = $db->prepareSelect($q, [$sessionCompanyId, $m]);
+            $inc = ($res && $r = $res->fetch()) ? (float)$r['t'] : 0;
+            
+            // Expense for $m (General)
+            $q = "SELECT SUM(amount) as t FROM expenses WHERE company_id = ? AND DATE_FORMAT(expense_date, '%Y-%m') = ?";
+            $res = $db->prepareSelect($q, [$sessionCompanyId, $m]);
+            $exp = ($res && $r = $res->fetch()) ? (float)$r['t'] : 0;
+            
+            // Materials for $m
+            $q = "SELECT SUM(total_amount) as t FROM material_purchases WHERE company_id = ? AND DATE_FORMAT(purchase_date, '%Y-%m') = ?";
+            $res = $db->prepareSelect($q, [$sessionCompanyId, $m]);
+            $mat = ($res && $r = $res->fetch()) ? (float)$r['t'] : 0;
+            
+            // Salaries for $m
+            $q = "SELECT SUM(amount) as t FROM salary_payments WHERE company_id = ? AND DATE_FORMAT(payment_date, '%Y-%m') = ?";
+            $res = $db->prepareSelect($q, [$sessionCompanyId, $m]);
+            $sal = ($res && $r = $res->fetch()) ? (float)$r['t'] : 0;
+            
+            $trendData[] = [
+                'month' => $mLabel,
+                'income' => $inc,
+                'expense' => $exp + $mat + $sal
+            ];
+        }
+
         $response = [
             'status' => 'success',
             'data' => [
@@ -87,7 +120,13 @@ try {
                 'expenses_this_month' => $totalExpensesThisMonth,
                 'pending_payables' => $totalMatPending,
                 'global_net_profit' => $globalNetProfit,
-                'ongoing_projects' => $ongoingProjects
+                'global_expenses_breakdown' => [
+                    'general' => $globalExp,
+                    'materials' => $globalMat,
+                    'salaries' => $globalSal
+                ],
+                'ongoing_projects' => $ongoingProjects,
+                'trend' => $trendData
             ]
         ];
     } else {
