@@ -39,11 +39,13 @@ function renderGrid(employees) {
         
         for(let d=1; d<=DAYS_IN_MONTH; d++) {
             let dateStr = `${CURRENT_YEAR}-${String(CURRENT_MONTH).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-            let status = emp.attendance[dateStr] || 'none';
+            let attObj = emp.attendance[dateStr] || { status: 'none', ot_hours: 0 };
+            let status = attObj.status || 'none';
+            let otHours = attObj.ot_hours || 0;
             
             let td = document.createElement('td');
             td.className = 'attendance-cell';
-            td.onclick = () => openModal(emp.id, emp.name, dateStr, status);
+            td.onclick = () => openModal(emp.id, emp.name, dateStr, status, otHours);
             
             if(status === 'present') {
                 td.innerHTML = '<i class="fas fa-check att-present"></i>';
@@ -62,10 +64,11 @@ function renderGrid(employees) {
 
 let attendanceModal;
 
-function openModal(empId, empName, dateStr, currentStatus) {
+function openModal(empId, empName, dateStr, currentStatus, otHours = 0) {
     document.getElementById('attEmpId').value = empId;
     document.getElementById('attDate').value = dateStr;
     document.getElementById('attModalDate').textContent = `${empName} - ${dateStr}`;
+    document.getElementById('attOtHours').value = otHours;
     
     if(!attendanceModal) {
         attendanceModal = new bootstrap.Modal(document.getElementById('attendanceModal'));
@@ -85,6 +88,7 @@ function saveAttendance(status) {
             employee_id: empId,
             date: date,
             status: status,
+            ot_hours: document.getElementById('attOtHours').value,
             csrf_token: document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
         },
         success: function(res) {

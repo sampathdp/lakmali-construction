@@ -25,6 +25,7 @@ try {
             $emp->role = trim($_POST['role'] ?? '') ?: null;
             $emp->salary_type = trim($_POST['salary_type'] ?? 'monthly');
             $emp->rate = (float)($_POST['rate'] ?? 0);
+            $emp->ot_rate = (float)($_POST['ot_rate'] ?? 0);
             $emp->status = trim($_POST['status'] ?? 'active');
 
             if (empty($emp->name)) {
@@ -58,6 +59,7 @@ try {
             $emp->role = trim($_POST['role'] ?? '') ?: null;
             $emp->salary_type = trim($_POST['salary_type'] ?? $emp->salary_type);
             $emp->rate = (float)($_POST['rate'] ?? $emp->rate);
+            $emp->ot_rate = (float)($_POST['ot_rate'] ?? $emp->ot_rate);
             $emp->status = trim($_POST['status'] ?? $emp->status);
 
             if (empty($emp->name)) {
@@ -66,7 +68,7 @@ try {
             }
 
             if ($emp->update()) {
-                AuditLog::logUpdate($sessionCompanyId, 'employees', $emp->id, 'Employee updated: ' . $emp->name);
+                AuditLog::logUpdate($sessionCompanyId, 'employees', $emp->id, 'general', '', '', 'Employee updated: ' . $emp->name);
                 $response = ['status' => 'success', 'message' => 'Employee updated successfully'];
             } else {
                 $response['message'] = 'Failed to update employee.';

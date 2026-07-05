@@ -27,12 +27,13 @@ try {
         $employeeId = $_POST['employee_id'] ?? 0;
         $date = $_POST['date'] ?? '';
         $status = $_POST['status'] ?? 'present';
+        $otHours = (float)($_POST['ot_hours'] ?? 0);
         
         if (!$employeeId || !$date || !in_array($status, ['present', 'half_day', 'absent'])) {
             throw new Exception("Invalid parameters");
         }
         
-        $success = $attendance->markAttendance($companyId, $employeeId, $date, $status);
+        $success = $attendance->markAttendance($companyId, $employeeId, $date, $status, '', $otHours);
         if ($success) {
             echo json_encode(['status' => 'success', 'message' => 'Attendance saved']);
         } else {

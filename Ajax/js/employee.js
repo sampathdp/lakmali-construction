@@ -88,6 +88,7 @@ $(document).ready(function () {
       role: $("#emp_role").val(),
       salary_type: $("#emp_salary_type").val(),
       rate: $("#emp_rate").val(),
+      ot_rate: $("#emp_ot_rate").val(),
       status: $("#emp_status").val()
     };
 
@@ -130,6 +131,7 @@ $(document).ready(function () {
           $("#emp_role").val(emp.role);
           $("#emp_salary_type").val(emp.salary_type);
           $("#emp_rate").val(emp.rate);
+          $("#emp_ot_rate").val(emp.ot_rate);
           $("#emp_status").val(emp.status);
 
           $("#employeeModalLabel").html('<i class="fas fa-user-edit me-2"></i>Edit Employee');

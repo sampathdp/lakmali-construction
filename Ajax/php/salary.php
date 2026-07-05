@@ -28,15 +28,19 @@ try {
         foreach ($employees as $emp) {
             if ($emp['status'] !== 'active') continue;
             
-            // Calculate days worked
-            $daysWorked = $attObj->getEmployeeAttendanceSummary($companyId, $emp['id'], $month, $year);
+            // Calculate days worked and OT
+            $attSummary = $attObj->getEmployeeAttendanceSummary($companyId, $emp['id'], $month, $year);
+            $daysWorked = $attSummary['total_days'];
+            $otHours = $attSummary['total_ot_hours'];
+            $otRate = (float)$emp['ot_rate'];
+            $otPay = $otHours * $otRate;
             
             // Calculate Gross
             $gross = 0;
             if ($emp['salary_type'] === 'daily') {
-                $gross = $daysWorked * $emp['rate'];
+                $gross = ($daysWorked * $emp['rate']) + $otPay;
             } else {
-                $gross = $emp['rate']; // Fixed monthly
+                $gross = $emp['rate'] + $otPay; // Fixed monthly + OT
             }
 
             // Net
@@ -60,6 +64,7 @@ try {
                 'type' => $emp['salary_type'],
                 'rate' => $emp['rate'],
                 'days_worked' => $daysWorked,
+                'ot_amount' => $otPay,
                 'gross' => $gross,
                 'net' => $net,
                 'is_paid' => $isPaid
@@ -100,6 +105,7 @@ try {
         }
     }
     elseif ($action === 'history') {
+        $salaryObj->company_id = $companyId;
         $history = $salaryObj->getAll();
         echo json_encode(['status' => 'success', 'data' => $history]);
     }

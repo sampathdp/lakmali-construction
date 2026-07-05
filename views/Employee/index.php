@@ -158,8 +158,12 @@ requirePagePermission('View');
                                 <label for="emp_rate" class="form-label">Rate / Amount (Rs.)</label>
                                 <input type="number" step="0.01" min="0" class="form-control" id="emp_rate" value="0.00">
                             </div>
+                            <div class="col-md-6">
+                                <label for="emp_ot_rate" class="form-label">OT Rate (Rs./Hr)</label>
+                                <input type="number" step="0.01" min="0" class="form-control" id="emp_ot_rate" value="0.00">
+                            </div>
                             
-                            <div class="col-md-12 mt-3">
+                            <div class="col-md-6 mt-3">
                                 <label for="emp_status" class="form-label">Status</label>
                                 <select class="form-select" id="emp_status">
                                     <option value="active">Active</option>

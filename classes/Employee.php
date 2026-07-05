@@ -9,6 +9,7 @@ class Employee
     public $role;
     public $salary_type;
     public $rate;
+    public $ot_rate;
     public $status;
     public $created_at;
     public $updated_at;
@@ -33,6 +34,7 @@ class Employee
             $this->role = $row['role'];
             $this->salary_type = $row['salary_type'];
             $this->rate = $row['rate'];
+            $this->ot_rate = $row['ot_rate'];
             $this->status = $row['status'];
             $this->created_at = $row['created_at'];
             $this->updated_at = $row['updated_at'];
@@ -40,7 +42,7 @@ class Employee
     }
 
     public function create(){
-        $query = "INSERT INTO `employees` (`company_id`, `name`, `phone`, `nic`, `role`, `salary_type`, `rate`, `status`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        $query = "INSERT INTO `employees` (`company_id`, `name`, `phone`, `nic`, `role`, `salary_type`, `rate`, `ot_rate`, `status`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
         $success = $this->db->prepareExecute($query, [
             $this->company_id,
             $this->name,
@@ -49,6 +51,7 @@ class Employee
             $this->role,
             $this->salary_type,
             $this->rate,
+            $this->ot_rate,
             $this->status
         ]);
 
@@ -61,7 +64,7 @@ class Employee
     public function update(){
         if(!$this->id) return false;
 
-        $query = "UPDATE `employees` SET name = ?, phone = ?, nic = ?, role = ?, salary_type = ?, rate = ?, status = ? WHERE id = ? AND company_id = ?";
+        $query = "UPDATE `employees` SET name = ?, phone = ?, nic = ?, role = ?, salary_type = ?, rate = ?, ot_rate = ?, status = ? WHERE id = ? AND company_id = ?";
         return $this->db->prepareExecute($query, [
             $this->name,
             $this->phone,
@@ -69,6 +72,7 @@ class Employee
             $this->role,
             $this->salary_type,
             $this->rate,
+            $this->ot_rate,
             $this->status,
             $this->id,
             $_SESSION['company_id'] ?? 1
@@ -102,6 +106,7 @@ class Employee
             'role' => $this->role,
             'salary_type' => $this->salary_type,
             'rate' => $this->rate,
+            'ot_rate' => $this->ot_rate,
             'status' => $this->status,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at

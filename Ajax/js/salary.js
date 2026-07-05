@@ -10,7 +10,7 @@ function loadEmployees() {
     $.ajax({
         url: '../../Ajax/php/employee.php', // Assuming there's a script to fetch employees, or I'll just use the payroll endpoint to get employees
         type: 'GET',
-        data: { action: 'list' }, // Or we can use the existing `generate_payroll` endpoint since it returns all active employees
+        data: { action: 'list_all' }, // Or we can use the existing `generate_payroll` endpoint since it returns all active employees
         success: function(res) {
             // we'll handle this in loadPayroll instead for simplicity
         }
@@ -70,6 +70,7 @@ function renderPayroll(employees) {
                 <td><span class="badge bg-secondary">${emp.type}</span></td>
                 <td>Rs. ${parseFloat(emp.rate).toLocaleString('en-US', {minimumFractionDigits:2})}</td>
                 <td>${emp.days_worked}</td>
+                <td class="text-info fw-bold">Rs. ${parseFloat(emp.ot_amount).toLocaleString('en-US', {minimumFractionDigits:2})}</td>
                 <td>Rs. ${parseFloat(emp.gross).toLocaleString('en-US', {minimumFractionDigits:2})}</td>
                 <td class="text-success fw-bold">Rs. ${parseFloat(emp.net).toLocaleString('en-US', {minimumFractionDigits:2})}</td>
                 <td class="text-end">${actionBtn}</td>
@@ -208,6 +209,11 @@ function renderHistory(history) {
                 <td>Rs. ${gross.toLocaleString('en-US', {minimumFractionDigits:2})}</td>
                 <td class="text-success fw-bold">Rs. ${net.toLocaleString('en-US', {minimumFractionDigits:2})}</td>
                 <td>${pay.notes || ''}</td>
+                <td class="text-end">
+                    <a href="../../views/Salary/payslip.php?id=${pay.id}" target="_blank" class="btn btn-sm btn-outline-secondary" title="Print Payslip">
+                        <i class="fas fa-print"></i>
+                    </a>
+                </td>
             </tr>
         `;
     });

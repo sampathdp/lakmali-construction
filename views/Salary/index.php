@@ -107,6 +107,7 @@ $year = isset($_GET['year']) ? (int)$_GET['year'] : (int)date('Y');
                                                 <th>Type</th>
                                                 <th>Rate (Rs)</th>
                                                 <th>Days Worked</th>
+                                                <th>OT (Rs)</th>
                                                 <th>Gross (Rs)</th>
                                                 <th>Net Pay (Rs)</th>
                                                 <th class="text-end">Action</th>
@@ -133,6 +134,7 @@ $year = isset($_GET['year']) ? (int)$_GET['year'] : (int)date('Y');
                                                 <th>Gross (Rs)</th>
                                                 <th>Net Paid (Rs)</th>
                                                 <th>Notes</th>
+                                                <th class="text-end">Action</th>
                                             </tr>
                                         </thead>
                                         <tbody>

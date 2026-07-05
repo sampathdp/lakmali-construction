@@ -124,6 +124,10 @@ $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $month, $year);
                     <input type="hidden" id="attDate">
                     
                     <div class="d-grid gap-2">
+                        <div class="mb-3 text-start">
+                            <label for="attOtHours" class="form-label">OT Hours</label>
+                            <input type="number" step="0.5" min="0" class="form-control" id="attOtHours" value="0">
+                        </div>
                         <button type="button" class="btn btn-outline-success" onclick="saveAttendance('present')">
                             <i class="fas fa-check-circle me-2"></i> Present
                         </button>
