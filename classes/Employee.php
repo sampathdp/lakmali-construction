@@ -7,6 +7,8 @@ class Employee
     public $phone;
     public $nic;
     public $role;
+    public $category;
+    public $daily_rate;
     public $salary_type;
     public $rate;
     public $ot_rate;
@@ -32,6 +34,8 @@ class Employee
             $this->phone = $row['phone'];
             $this->nic = $row['nic'];
             $this->role = $row['role'];
+            $this->category = $row['category'];
+            $this->daily_rate = $row['daily_rate'];
             $this->salary_type = $row['salary_type'];
             $this->rate = $row['rate'];
             $this->ot_rate = $row['ot_rate'];
@@ -42,7 +46,7 @@ class Employee
     }
 
     public function create(){
-        $query = "INSERT INTO `employees` (`company_id`, `name`, `phone`, `nic`, `role`, `salary_type`, `rate`, `ot_rate`, `status`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        $query = "INSERT INTO `employees` (`company_id`, `name`, `phone`, `nic`, `role`, `salary_type`, `rate`, `ot_rate`, `status`, `category`, `daily_rate`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         $success = $this->db->prepareExecute($query, [
             $this->company_id,
             $this->name,
@@ -52,7 +56,9 @@ class Employee
             $this->salary_type,
             $this->rate,
             $this->ot_rate,
-            $this->status
+            $this->status,
+            $this->category,
+            $this->daily_rate
         ]);
 
         if($success){
@@ -64,7 +70,7 @@ class Employee
     public function update(){
         if(!$this->id) return false;
 
-        $query = "UPDATE `employees` SET name = ?, phone = ?, nic = ?, role = ?, salary_type = ?, rate = ?, ot_rate = ?, status = ? WHERE id = ? AND company_id = ?";
+        $query = "UPDATE `employees` SET name = ?, phone = ?, nic = ?, role = ?, salary_type = ?, rate = ?, ot_rate = ?, status = ?, category = ?, daily_rate = ? WHERE id = ? AND company_id = ?";
         return $this->db->prepareExecute($query, [
             $this->name,
             $this->phone,
@@ -74,6 +80,8 @@ class Employee
             $this->rate,
             $this->ot_rate,
             $this->status,
+            $this->category,
+            $this->daily_rate,
             $this->id,
             $_SESSION['company_id'] ?? 1
         ]);
@@ -104,6 +112,8 @@ class Employee
             'phone' => $this->phone,
             'nic' => $this->nic,
             'role' => $this->role,
+            'category' => $this->category,
+            'daily_rate' => $this->daily_rate,
             'salary_type' => $this->salary_type,
             'rate' => $this->rate,
             'ot_rate' => $this->ot_rate,

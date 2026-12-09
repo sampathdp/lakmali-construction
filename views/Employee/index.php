@@ -158,6 +158,7 @@ requirePagePermission('View');
                                 <label for="emp_rate" class="form-label">Rate / Amount (Rs.)</label>
                                 <input type="number" step="0.01" min="0" class="form-control" id="emp_rate" value="0.00">
                             </div>
+                            <div class="col-md-6"><label class="form-label">Category</label><select id="emp_category" class="form-select"><option value="skilled">Skilled</option><option value="unskilled">Unskilled</option><option value="other">Other</option></select></div><div class="col-md-6"><label class="form-label">Daily rate</label><input type="number" id="emp_daily_rate" class="form-control" step="0.01" min="0"></div>
                             <div class="col-md-6">
                                 <label for="emp_ot_rate" class="form-label">OT Rate (Rs./Hr)</label>
                                 <input type="number" step="0.01" min="0" class="form-control" id="emp_ot_rate" value="0.00">

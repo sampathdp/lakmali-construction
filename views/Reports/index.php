@@ -85,10 +85,11 @@ requirePagePermission('View');
                                 <div class="col-md-3">
                                     <label class="form-label">Report Type</label>
                                     <select class="form-select fw-bold" id="report_type">
-                                        <option value="pnl">Profit & Loss Summary</option>
-                                        <option value="income">Income Report</option>
-                                        <option value="expense">Expense Report</option>
-                                        <option value="salary">Salary Report</option>
+                                        <optgroup label="Projects"><option value="pnl">Project profit/loss</option><option value="project_budget">Budget utilization</option><option value="project_cost_breakdown">Cost breakdown</option><option value="project_expense">All project costs</option><option value="project_income">Project receipts</option></optgroup>
+                                        <optgroup label="Suppliers"><option value="supplier_ledger">Supplier ledger</option><option value="supplier_outstanding">Supplier outstanding</option><option value="purchase">Purchase history</option><option value="supplier_payments">Supplier payments</option><option value="outgoing_cheques">Outgoing cheques</option></optgroup>
+                                        <optgroup label="Employees"><option value="attendance">Attendance</option><option value="labour">Labour costs</option><option value="salary">Monthly payroll</option><option value="employee_advances">Employee advances</option></optgroup>
+                                        <optgroup label="Subcontractors"><option value="subcontractor_ledger">Subcontractor ledger</option><option value="subcontractor_advances">Advance history</option><option value="subcontractor_payments">Payment history</option><option value="subcontractor_bills">Bill summaries</option><option value="subcontractor_outstanding">Outstanding balances</option></optgroup>
+                                        <optgroup label="Financial"><option value="income">Realized receipts</option><option value="expense">Other expenses</option><option value="incoming_cheques">Incoming cheques</option><option value="retention">Retention</option><option value="monthly">Monthly income and costs</option><option value="overall_summary">Overall summary</option></optgroup>
                                     </select>
                                 </div>
                                 <div class="col-md-3">
@@ -111,10 +112,11 @@ requirePagePermission('View');
                                         <i class="fas fa-sync me-1"></i> Generate
                                     </button>
                                 </div>
+                                <div class="col-md-3"><label class="form-label">Supplier</label><select id="filter_supplier" class="form-select"><option value="">All suppliers</option></select></div><div class="col-md-3"><label class="form-label">Subcontractor</label><select id="filter_subcontractor" class="form-select"><option value="">All subcontractors</option></select></div><div class="col-md-3"><label class="form-label">Employee</label><select id="filter_employee" class="form-select"><option value="">All employees</option></select></div><div class="col-md-3"><label class="form-label">Cheque date basis</label><select id="filter_date_basis" class="form-select"><option value="received">Received date</option><option value="realized">Realized date</option></select></div>
                             </div>
                         </div>
                     </div>
-
+                    <p class="text-muted small">Project profit uses recorded approved bills less defect deductions and recognized costs. Received payments are shown separately. Payroll and advance payments do not add project costs. CSV opens in Excel; Print can be saved as PDF.</p>
                     <!-- Report Table Container -->
                     <div class="card border-0 shadow-sm">
                         <div class="card-body">

@@ -1,12 +1,14 @@
+let advanceKey = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2,'0')).join('');
 document.addEventListener('DOMContentLoaded', () => {
     loadAdvances();
+    document.getElementById('filterAdvances').onclick=loadAdvances;
 });
 
 function loadAdvances() {
     $.ajax({
         url: '../../Ajax/php/advance.php',
         type: 'GET',
-        data: { action: 'list' },
+        data: { action: 'list', from:document.getElementById('advanceFrom').value, to:document.getElementById('advanceTo').value, employee_id:document.getElementById('advanceEmployee').value },
         success: function(res) {
             if(res.status === 'success') {
                 renderTable(res.data);
@@ -32,7 +34,7 @@ function renderTable(advances) {
     advances.forEach(adv => {
         let badge = `<span class="badge bg-success">Approved</span>`;
             
-        let actionBtn = `<button class="btn btn-sm btn-outline-danger" onclick="deleteAdvance(${adv.id})"><i class="fas fa-trash"></i></button>`;
+        let actionBtn = '';
             
         tbody.innerHTML += `
             <tr>
@@ -51,6 +53,7 @@ function saveAdvance() {
     const form = document.getElementById('advanceForm');
     const formData = new FormData(form);
     formData.append('action', 'add');
+    formData.append('request_key',advanceKey);
     formData.append('csrf_token', document.querySelector('meta[name="csrf-token"]')?.getAttribute('content'));
     
     $.ajax({
@@ -62,6 +65,7 @@ function saveAdvance() {
         success: function(res) {
             if(res.status === 'success') {
                 bootstrap.Modal.getInstance(document.getElementById('advanceModal')).hide();
+                advanceKey = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2,'0')).join('');
                 form.reset();
                 form.querySelector('[name="date"]').value = new Date().toISOString().split('T')[0];
                 loadAdvances();

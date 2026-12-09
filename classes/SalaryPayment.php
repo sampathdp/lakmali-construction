@@ -15,6 +15,10 @@ class SalaryPayment
     public $payment_date;
     public $period_note;
     public $notes;
+    public $basic_amount;
+    public $ot_amount;
+    public $other_deductions;
+    public $remaining_amount;
     public $created_at;
     public $updated_at;
     private $db;
@@ -44,6 +48,10 @@ class SalaryPayment
             $this->payment_date = $row['payment_date'];
             $this->period_note = $row['period_note'];
             $this->notes = $row['notes'];
+            $this->basic_amount = $row['basic_amount'] ?? null;
+            $this->ot_amount = $row['ot_amount'] ?? null;
+            $this->other_deductions = $row['other_deductions'] ?? null;
+            $this->remaining_amount = $row['remaining_amount'] ?? null;
             $this->created_at = $row['created_at'];
             $this->updated_at = $row['updated_at'];
         }

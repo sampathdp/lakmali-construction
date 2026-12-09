@@ -65,8 +65,9 @@ class AuditLog
     /**
      * Log an update action
      */
-    public static function logUpdate($companyId, $tableName, $recordId, $fieldName, $oldValue, $newValue, $summary = null, $refType = null, $refNumber = null)
+    public static function logUpdate($companyId, $tableName, $recordId, $fieldName, $oldValue = null, $newValue = null, $summary = null, $refType = null, $refNumber = null)
     {
+        if ($oldValue === null && $newValue === null && $summary === null) { $summary = $fieldName; $fieldName = null; }
         return self::log($companyId, $tableName, $recordId, 'update', $fieldName, $oldValue, $newValue, $summary, $refType, $refNumber);
     }
 

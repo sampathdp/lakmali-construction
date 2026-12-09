@@ -86,6 +86,8 @@ $(document).ready(function () {
       phone: $("#emp_phone").val(),
       nic: $("#emp_nic").val(),
       role: $("#emp_role").val(),
+      category: $("#emp_category").val(),
+      daily_rate: $("#emp_daily_rate").val(),
       salary_type: $("#emp_salary_type").val(),
       rate: $("#emp_rate").val(),
       ot_rate: $("#emp_ot_rate").val(),
@@ -129,6 +131,8 @@ $(document).ready(function () {
           $("#emp_phone").val(emp.phone);
           $("#emp_nic").val(emp.nic);
           $("#emp_role").val(emp.role);
+          $("#emp_category").val(emp.category || "other");
+          $("#emp_daily_rate").val(emp.daily_rate ?? (emp.salary_type === "daily" ? emp.rate : ""));
           $("#emp_salary_type").val(emp.salary_type);
           $("#emp_rate").val(emp.rate);
           $("#emp_ot_rate").val(emp.ot_rate);

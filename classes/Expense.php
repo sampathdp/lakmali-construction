@@ -9,6 +9,7 @@ class Expense
     public $expense_date;
     public $description;
     public $attachment_path;
+    public $request_key;
     public $created_at;
     public $updated_at;
     private $db;
@@ -38,7 +39,7 @@ class Expense
     }
 
     public function create(){
-        $query = "INSERT INTO `expenses` (`company_id`, `project_id`, `category_id`, `amount`, `expense_date`, `description`, `attachment_path`) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        $query = "INSERT INTO `expenses` (`company_id`, `project_id`, `category_id`, `amount`, `expense_date`, `description`, `attachment_path`, `request_key`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         $success = $this->db->prepareExecute($query, [
             $this->company_id,
             $this->project_id,
@@ -46,7 +47,8 @@ class Expense
             $this->amount,
             $this->expense_date,
             $this->description,
-            $this->attachment_path
+            $this->attachment_path,
+            $this->request_key
         ]);
 
         if($success){

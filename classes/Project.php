@@ -123,45 +123,34 @@ class Project
     }
 
     public function getPnL() {
-        if(!$this->id) return null;
-        
-        $stats = [
-            'total_income' => 0.00,
-            'total_expenses' => 0.00,
-            'total_materials' => 0.00,
-            'materials_paid' => 0.00,
-            'materials_pending' => 0.00,
-            'total_sub_orders' => 0.00
+        if (!$this->id) return null;
+        $rows=(new FinancialSummary())->projects((int)$this->id);
+        if (!$rows) return null;
+        $r=$rows[0];
+        return [
+            'total_income'=>$r['payments_received'],
+            'recognized_revenue'=>$r['recognized_revenue'],
+            'submitted_bills'=>$r['submitted_bills'],
+            'approved_bills'=>$r['approved_bills'],
+            'outstanding_receivables'=>$r['outstanding_receivables'],
+            'retention_held'=>$r['retention_held'],
+            'pending_incoming_cheques'=>$r['pending_incoming_cheques'],
+            'contract_value'=>$r['contract_value'],
+            'budget_utilization'=>$r['budget_utilization'],
+            'total_expenses'=>$r['other_cost'],
+            'total_materials'=>$r['material_cost'],
+            'total_labour'=>$r['labour_cost'],
+            'total_sub_orders'=>$r['subcontractor_cost'],
+            'materials_paid'=>$r['material_paid'],
+            'materials_pending'=>$r['supplier_outstanding'],
+            'subcontractor_paid'=>$r['subcontractor_paid'],
+            'total_costs_accrual'=>$r['total_cost'],
+            'total_costs_cash'=>$r['recorded_cash_outflow'],
+            'net_profit'=>$r['gross_profit'],
+            'cash_position'=>$r['recorded_cash_position'],
+            'supplier_outstanding'=>$r['supplier_outstanding'],
+            'subcontractor_outstanding'=>$r['subcontractor_outstanding']
         ];
-
-        // Income
-        $res = $this->db->prepareSelect("SELECT SUM(amount) as val FROM incomes WHERE project_id = ?", [$this->id]);
-        if($res && $row = $res->fetch()) $stats['total_income'] = (float)$row['val'];
-
-        // Expenses
-        $res = $this->db->prepareSelect("SELECT SUM(amount) as val FROM expenses WHERE project_id = ?", [$this->id]);
-        if($res && $row = $res->fetch()) $stats['total_expenses'] = (float)$row['val'];
-
-        // Materials (Accrual vs Cash)
-        $res = $this->db->prepareSelect("SELECT SUM(total_amount) as total_val, SUM(pending_amount) as pending_val FROM material_purchases WHERE project_id = ?", [$this->id]);
-        if($res && $row = $res->fetch()){
-            $stats['total_materials'] = (float)$row['total_val'];
-            $stats['materials_pending'] = (float)$row['pending_val'];
-            $stats['materials_paid'] = $stats['total_materials'] - $stats['materials_pending'];
-        }
-
-        // Sub Orders
-        $res = $this->db->prepareSelect("SELECT SUM(amount) as val FROM project_sub_orders WHERE project_id = ?", [$this->id]);
-        if($res && $row = $res->fetch()) $stats['total_sub_orders'] = (float)$row['val'];
-
-        // Calculations
-        $stats['total_costs_accrual'] = $stats['total_expenses'] + $stats['total_materials'] + $stats['total_sub_orders'];
-        $stats['total_costs_cash'] = $stats['total_expenses'] + $stats['materials_paid'] + $stats['total_sub_orders'];
-        
-        $stats['net_profit'] = $stats['total_income'] - $stats['total_costs_accrual'];
-        $stats['cash_position'] = $stats['total_income'] - $stats['total_costs_cash'];
-
-        return $stats;
     }
 
     public function getData(){

@@ -1,74 +1,52 @@
 <?php
 session_start();
-header('Content-Type: application/json');
-
-require_once '../../config/database.php';
-require_once '../../classes/Database.php';
-require_once '../../classes/ProjectSubOrder.php';
-
-if (!isset($_SESSION['id'])) {
-    echo json_encode(['status' => 'error', 'message' => 'Unauthorized']);
-    exit;
-}
-
-$action = $_GET['action'] ?? $_POST['action'] ?? '';
-
+header('Content-Type: application/json; charset=UTF-8');
+require_once '../../classes/Includes.php';
 try {
-    $subOrder = new ProjectSubOrder();
-
-    switch ($action) {
-        case 'get':
-            $project_id = $_GET['project_id'] ?? 0;
-            $items = $subOrder->getByProject($project_id);
-            echo json_encode(['status' => 'success', 'data' => $items]);
-            break;
-
-        case 'save':
-            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-                throw new Exception('Invalid request method');
-            }
-
-            $id = $_POST['id'] ?? '';
-            $subOrder->project_id = $_POST['project_id'] ?? 0;
-            $subOrder->company_id = $_SESSION['company_id'] ?? 1;
-            $subOrder->contractor_name = $_POST['contractor_name'] ?? '';
-            $subOrder->amount = $_POST['amount'] ?? 0;
-            $subOrder->date = $_POST['date'] ?? date('Y-m-d');
-            $subOrder->order_details = $_POST['order_details'] ?? '';
-
-            if (empty($subOrder->contractor_name) || empty($subOrder->amount)) {
-                throw new Exception('Contractor name and amount are required');
-            }
-
-            if ($id) {
-                // We don't have an update method implemented for sub orders yet, but we could add it
-                // For now just error if trying to update
-                throw new Exception('Updating sub orders is not implemented yet. Please delete and recreate.');
-            } else {
-                if ($subOrder->create()) {
-                    echo json_encode(['status' => 'success', 'message' => 'Sub order saved successfully']);
-                } else {
-                    throw new Exception('Failed to save sub order');
-                }
-            }
-            break;
-
-        case 'delete':
-            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-                throw new Exception('Invalid request method');
-            }
-            $subOrder->id = $_POST['id'] ?? 0;
-            if ($subOrder->delete()) {
-                echo json_encode(['status' => 'success', 'message' => 'Sub order deleted successfully']);
-            } else {
-                throw new Exception('Failed to delete sub order');
-            }
-            break;
-
-        default:
-            throw new Exception('Invalid action');
-    }
-} catch (Exception $e) {
-    echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+    if (!isset($_SESSION['id'])) throw new RuntimeException('Unauthorized.');
+    $service=new SubcontractorFinance();
+    $action=$_POST['action']??$_GET['action']??'';
+    if ($action==='get') {
+        requirePagePermission('View');
+        echo json_encode(['status'=>'success','data'=>$service->project((int)($_GET['project_id']??0))]);
+    } elseif ($action==='contractors') {
+        requirePagePermission('View');
+        echo json_encode(['status'=>'success','data'=>$service->listContractors()]);
+    } elseif ($action==='contractor') {
+        requirePagePermission('Edit');
+        $id=$service->contractor($_POST);
+        echo json_encode(['status'=>'success','id'=>$id,'message'=>'Subcontractor saved.']);
+    } elseif ($action==='assignment') {
+        requirePagePermission('Edit');
+        $service->assignment($_POST);
+        echo json_encode(['status'=>'success','message'=>'Assignment saved.']);
+    } elseif ($action==='save') {
+        requirePagePermission('Edit');
+        $id=$service->cost($_POST);AuditLog::logCreate($_SESSION['company_id']??1,'project_sub_orders',$id,'Subcontractor cost recorded');
+        echo json_encode(['status'=>'success','id'=>$id,'message'=>'Project subcontractor cost recorded.']);
+    } elseif ($action==='advance' || $action==='payment') {
+        requirePagePermission('Edit');
+        $_POST['payment_type']=$action;
+        $id=$service->payment($_POST,$_FILES['attachment']??null);AuditLog::logCreate($_SESSION['company_id']??1,'subcontractor_payments',$id,'Subcontractor payment recorded');
+        echo json_encode(['status'=>'success','id'=>$id,'message'=>'Payment recorded.']);
+    } elseif ($action==='bill') {
+        requirePagePermission('Edit');
+        $id=$service->bill($_POST,$_FILES['attachment']??null);AuditLog::logCreate($_SESSION['company_id']??1,'subcontractor_bills',$id,'Bill summary recorded');
+        echo json_encode(['status'=>'success','id'=>$id,'message'=>'Bill summary saved without project expense.']);
+    } elseif ($action==='overview') {
+        requirePagePermission('View');
+        echo json_encode(['status'=>'success','data'=>$service->overview((int)($_GET['project_id']??0),$_GET['from']??'',$_GET['to']??'')]);
+    } elseif ($action==='ledger') {
+        requirePagePermission('View');
+        echo json_encode(['status'=>'success','data'=>$service->ledger((int)($_GET['subcontractor_id']??0),(int)($_GET['project_id']??0),$_GET['from']??'',$_GET['to']??'')]);
+    } elseif ($action==='attachment') {
+        requirePagePermission('View');
+        $path=$service->attachment($_GET['table']??'',(int)($_GET['id']??0));
+        header('Content-Type: '.(new finfo(FILEINFO_MIME_TYPE))->file($path));
+        header('Content-Disposition: attachment; filename="subcontractor.'.pathinfo($path,PATHINFO_EXTENSION).'"');
+        readfile($path);exit;
+    } else throw new InvalidArgumentException('Unsupported action. Financial records cannot be deleted.');
+} catch (Throwable $e) {
+    http_response_code(400);
+    echo json_encode(['status'=>'error','message'=>$e instanceof PDOException?'Duplicate reference or submission.':$e->getMessage()]);
 }
-?>

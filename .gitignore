@@ -24,3 +24,9 @@ node_modules/
 # OS noise
 .DS_Store
 Thumbs.db
+
+!scratch/phase1_supplier_purchases.sql
+!scratch/phase2_labour_payroll.sql
+!scratch/phase3_subcontractors.sql
+!scratch/phase4_retention_cheques.sql
+!scratch/phase5_financial_indexes.sql

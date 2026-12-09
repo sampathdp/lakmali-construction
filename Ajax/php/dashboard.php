@@ -1,142 +1,24 @@
 <?php
 session_start();
 header('Content-Type: application/json; charset=UTF-8');
-
 require_once '../../classes/Includes.php';
-
-$response = ['status' => 'error', 'message' => 'Unauthorized access'];
-
-if (!isset($_SESSION['id'])) {
-    echo json_encode($response);
-    exit;
-}
-
-$sessionCompanyId = $_SESSION['company_id'] ?? 1;
-$action = $_GET['action'] ?? '';
-
 try {
-    if ($action === 'get_stats') {
-        $db = new Database();
-        $currentMonth = date('Y-m');
-        
-        // 1. Active Projects Count
-        $projQuery = "SELECT COUNT(*) as count FROM projects WHERE company_id = ? AND is_active = 1 AND status IN ('planned', 'ongoing')";
-        $res = $db->prepareSelect($projQuery, [$sessionCompanyId]);
-        $activeProjects = ($res && $row = $res->fetch()) ? (int)$row['count'] : 0;
-        
-        // 2. Total Income (This Month)
-        $incQuery = "SELECT SUM(amount) as total FROM incomes WHERE company_id = ? AND DATE_FORMAT(payment_date, '%Y-%m') = ?";
-        $res = $db->prepareSelect($incQuery, [$sessionCompanyId, $currentMonth]);
-        $totalIncomeThisMonth = ($res && $row = $res->fetch()) ? (float)$row['total'] : 0.0;
-        
-        // 3. Total Expenses (This Month) - including materials and salaries paid this month?
-        // Let's keep it simple: general expenses this month
-        $expQuery = "SELECT SUM(amount) as total FROM expenses WHERE company_id = ? AND DATE_FORMAT(expense_date, '%Y-%m') = ?";
-        $res = $db->prepareSelect($expQuery, [$sessionCompanyId, $currentMonth]);
-        $totalExpensesThisMonth = ($res && $row = $res->fetch()) ? (float)$row['total'] : 0.0;
-        
-        // 4. Pending Supplier Payments Total
-        $matQuery = "SELECT SUM(pending_amount) as total_pending FROM material_purchases WHERE company_id = ?";
-        $res = $db->prepareSelect($matQuery, [$sessionCompanyId]);
-        $totalMatPending = ($res && $row = $res->fetch()) ? (float)$row['total_pending'] : 0.0;
-        
-        // 5. Overall Net Profit (Global)
-        $allIncQ = "SELECT SUM(amount) as total FROM incomes WHERE company_id = ?";
-        $res = $db->prepareSelect($allIncQ, [$sessionCompanyId]);
-        $globalIncome = ($res && $row = $res->fetch()) ? (float)$row['total'] : 0.0;
-
-        $allExpQ = "SELECT SUM(amount) as total FROM expenses WHERE company_id = ?";
-        $res = $db->prepareSelect($allExpQ, [$sessionCompanyId]);
-        $globalExp = ($res && $row = $res->fetch()) ? (float)$row['total'] : 0.0;
-
-        $allMatQ = "SELECT SUM(total_amount) as total FROM material_purchases WHERE company_id = ?";
-        $res = $db->prepareSelect($allMatQ, [$sessionCompanyId]);
-        $globalMat = ($res && $row = $res->fetch()) ? (float)$row['total'] : 0.0;
-
-        $allSalQ = "SELECT SUM(amount) as total FROM salary_payments WHERE company_id = ?";
-        $res = $db->prepareSelect($allSalQ, [$sessionCompanyId]);
-        $globalSal = ($res && $row = $res->fetch()) ? (float)$row['total'] : 0.0;
-
-        $globalNetProfit = $globalIncome - ($globalExp + $globalMat + $globalSal);
-
-        // 6. Ongoing Projects Table List
-        $ongoingQuery = "SELECT id, name, budget FROM projects WHERE company_id = ? AND status = 'ongoing' AND is_active = 1 ORDER BY start_date DESC";
-        $ongoingRes = $db->prepareSelect($ongoingQuery, [$sessionCompanyId]);
-        $ongoingProjects = [];
-        
-        while ($pRow = $ongoingRes->fetch()) {
-            $p = new Project($pRow['id']);
-            $stats = $p->getPnL();
-            $spent = $stats['total_costs_accrual'];
-            
-            $ongoingProjects[] = [
-                'id' => $pRow['id'],
-                'name' => $pRow['name'],
-                'budget' => (float)$pRow['budget'],
-                'spent' => $spent,
-                'income' => $stats['total_income'],
-                'net_profit' => $stats['net_profit']
-            ];
-        }
-
-        // 7. Last 6 Months Trend
-        $trendData = [];
-        for ($i = 5; $i >= 0; $i--) {
-            $m = date('Y-m', strtotime("-$i months"));
-            $mLabel = date('M Y', strtotime("-$i months"));
-            
-            // Income for $m
-            $q = "SELECT SUM(amount) as t FROM incomes WHERE company_id = ? AND DATE_FORMAT(payment_date, '%Y-%m') = ?";
-            $res = $db->prepareSelect($q, [$sessionCompanyId, $m]);
-            $inc = ($res && $r = $res->fetch()) ? (float)$r['t'] : 0;
-            
-            // Expense for $m (General)
-            $q = "SELECT SUM(amount) as t FROM expenses WHERE company_id = ? AND DATE_FORMAT(expense_date, '%Y-%m') = ?";
-            $res = $db->prepareSelect($q, [$sessionCompanyId, $m]);
-            $exp = ($res && $r = $res->fetch()) ? (float)$r['t'] : 0;
-            
-            // Materials for $m
-            $q = "SELECT SUM(total_amount) as t FROM material_purchases WHERE company_id = ? AND DATE_FORMAT(purchase_date, '%Y-%m') = ?";
-            $res = $db->prepareSelect($q, [$sessionCompanyId, $m]);
-            $mat = ($res && $r = $res->fetch()) ? (float)$r['t'] : 0;
-            
-            // Salaries for $m
-            $q = "SELECT SUM(amount) as t FROM salary_payments WHERE company_id = ? AND DATE_FORMAT(payment_date, '%Y-%m') = ?";
-            $res = $db->prepareSelect($q, [$sessionCompanyId, $m]);
-            $sal = ($res && $r = $res->fetch()) ? (float)$r['t'] : 0;
-            
-            $trendData[] = [
-                'month' => $mLabel,
-                'income' => $inc,
-                'expense' => $exp + $mat + $sal
-            ];
-        }
-
-        $response = [
-            'status' => 'success',
-            'data' => [
-                'active_projects' => $activeProjects,
-                'income_this_month' => $totalIncomeThisMonth,
-                'expenses_this_month' => $totalExpensesThisMonth,
-                'pending_payables' => $totalMatPending,
-                'global_net_profit' => $globalNetProfit,
-                'global_expenses_breakdown' => [
-                    'general' => $globalExp,
-                    'materials' => $globalMat,
-                    'salaries' => $globalSal
-                ],
-                'ongoing_projects' => $ongoingProjects,
-                'trend' => $trendData
-            ]
-        ];
-    } else {
-        $response['message'] = 'Invalid action.';
-    }
-} catch (Exception $e) {
-    error_log("Dashboard AJAX Error: " . $e->getMessage());
-    $response['message'] = 'An unexpected error occurred.';
-}
-
-echo json_encode($response);
-exit;
-?>
+    if (!isset($_SESSION['id'])) throw new RuntimeException('Unauthorized.');
+    requirePagePermission('View');
+    if (($_GET['action']??'')!=='get_stats') throw new InvalidArgumentException('Invalid action.');
+    $summary=new FinancialSummary();$projects=$summary->projects();$totals=$summary->totals($projects);$monthly=$summary->monthly();
+    $retention=(new ProjectReceivables())->dashboard();
+    $db=new Database();$company=(int)($_SESSION['company_id']??1);$today=date('Y-m-d');$soon=(new DateTimeImmutable($today))->modify('+30 days')->format('Y-m-d');
+    $q=$db->prepareSelect("SELECT COALESCE(SUM(CASE WHEN status IN ('Issued','Pending') THEN amount ELSE 0 END),0) pending,COALESCE(SUM(CASE WHEN status='Bounced' THEN amount ELSE 0 END),0) bounced,COALESCE(SUM(CASE WHEN status IN ('Issued','Pending') AND expected_realization_date BETWEEN ? AND ? THEN amount ELSE 0 END),0) upcoming FROM supplier_payments WHERE company_id=? AND payment_method='cheque'",[$today,$soon,$company]);$outgoing=$q->fetch();
+    $q=$db->prepareSelect("SELECT COALESCE(SUM(CASE WHEN status='Bounced' THEN amount ELSE 0 END),0) bounced FROM incoming_cheques WHERE company_id=?",[$company]);$incoming=$q->fetch();
+    $q=$db->prepareSelect('SELECT COALESCE(SUM(pending_amount),0) total FROM material_purchases WHERE company_id=? AND purchase_date<?',[$company,(new DateTimeImmutable($today))->modify('-30 days')->format('Y-m-d')]);$olderSupplier=$q->fetch();
+    $current=end($monthly);$ongoing=[];foreach($projects as $p)if($p['is_active'] && $p['status']==='ongoing')$ongoing[]=['id'=>$p['id'],'name'=>$p['name'],'budget'=>(float)$p['budget'],'spent'=>$p['total_cost'],'income'=>$p['payments_received'],'net_profit'=>$p['gross_profit']];
+    $result=[
+        'active_projects'=>$totals['active_projects'],'total_project_value'=>$totals['contract_value'],'recognized_costs'=>$totals['total_cost'],'realized_payments'=>$totals['payments_received'],'outstanding_receivables'=>$totals['outstanding_receivables'],'supplier_outstanding'=>$totals['supplier_outstanding'],'subcontractor_outstanding'=>$totals['subcontractor_outstanding'],'labour_expenses'=>$totals['labour_cost'],'retention_held'=>$totals['retention_held'],'retention_eligible'=>$retention['eligible'],'pending_incoming_cheques'=>$totals['pending_incoming_cheques'],'pending_outgoing_cheques'=>(float)$outgoing['pending'],
+        'income_this_month'=>$current['payments'],'expenses_this_month'=>$current['expense'],'pending_payables'=>$totals['supplier_outstanding'],'global_net_profit'=>$totals['gross_profit'],
+        'global_expenses_breakdown'=>['general'=>$totals['other_cost'],'materials'=>$totals['material_cost'],'salaries'=>$totals['labour_cost'],'subcontractors'=>$totals['subcontractor_cost']],
+        'ongoing_projects'=>$ongoing,'projects'=>$projects,'trend'=>$monthly,'retention'=>$retention,
+        'alerts'=>['upcoming_retention'=>$retention['reminders'],'overdue_retention'=>$retention['overdue'],'pending_incoming'=>$totals['pending_incoming_cheques'],'upcoming_outgoing'=>(float)$outgoing['upcoming'],'bounced_outgoing'=>(float)$outgoing['bounced'],'bounced_incoming'=>(float)$incoming['bounced'],'supplier_pending_over_30_days'=>(float)$olderSupplier['total'],'budget_exceeded'=>$totals['budget_exceeded']]
+    ];
+    echo json_encode(['status'=>'success','data'=>$result]);
+} catch(Throwable $e) {http_response_code(400);error_log('Dashboard error: '.$e->getMessage());echo json_encode(['status'=>'error','message'=>'Could not load dashboard.']);}

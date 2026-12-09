@@ -21,28 +21,24 @@ try {
         $grid = $attendance->getMonthlyAttendance($companyId, $month, $year);
         echo json_encode(['status' => 'success', 'data' => $grid]);
     } 
-    elseif ($action === 'mark') {
+    elseif ($action === 'mark' || $action === 'batch') {
         requirePagePermission('Edit');
-        
-        $employeeId = $_POST['employee_id'] ?? 0;
-        $date = $_POST['date'] ?? '';
-        $status = $_POST['status'] ?? 'present';
-        $otHours = (float)($_POST['ot_hours'] ?? 0);
-        
-        if (!$employeeId || !$date || !in_array($status, ['present', 'half_day', 'absent'])) {
-            throw new Exception("Invalid parameters");
-        }
-        
-        $success = $attendance->markAttendance($companyId, $employeeId, $date, $status, '', $otHours);
-        if ($success) {
-            echo json_encode(['status' => 'success', 'message' => 'Attendance saved']);
-        } else {
-            throw new Exception("Failed to save attendance");
-        }
+        $entries=$action==='batch' ? json_decode($_POST['entries']??'[]',true) : [[
+            'employee_id'=>$_POST['employee_id']??0,'project_id'=>$_POST['project_id']??0,
+            'status'=>$_POST['status']??'','daily_rate'=>$_POST['daily_rate']??null,
+            'ot_hours'=>$_POST['ot_hours']??0,'ot_rate'=>$_POST['ot_rate']??null,'notes'=>$_POST['notes']??''
+        ]];
+        (new LabourFinance())->attendance($_POST['date']??'', $entries);
+        AuditLog::logUpdate($companyId,'employee_attendance',0,'Attendance recorded for '.($_POST['date']??''));
+        echo json_encode(['status'=>'success','message'=>'Attendance saved']);
+    } elseif ($action === 'report') {
+        requirePagePermission('View');
+        $rows=(new LabourFinance())->report($_GET['from']??'',$_GET['to']??'',(int)($_GET['employee_id']??0),(int)($_GET['project_id']??0));
+        echo json_encode(['status'=>'success','data'=>$rows]);
     } else {
-        throw new Exception("Invalid action");
+        throw new Exception('Invalid action');
     }
-} catch (Exception $e) {
-    echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+} catch (Throwable $e) {
+    http_response_code(400);
+    echo json_encode(['status'=>'error','message'=>$e->getMessage()]);
 }
-?>

@@ -49,6 +49,7 @@ $(document).ready(function () {
         render: function (data, type, row) {
           return `
             <div class="d-flex gap-1 justify-content-end">
+              <button class="btn btn-sm btn-outline-info supplier-ledger" data-id="${row.id}" data-name="${escHtml(row.name)}">Ledger</button>
               <button class="btn btn-sm btn-icon btn-outline-primary edit-supplier" data-id="${row.id}" title="Edit">
                   <i class="fas fa-edit"></i>
               </button>
@@ -68,6 +69,34 @@ $(document).ready(function () {
     },
   });
 
+  function loadLedger() {
+    $.get("../../Ajax/php/supplier_payment.php", {action:"ledger", supplier_id:$("#ledgerSupplierId").val(), project_id:$("#ledgerProject").val(), from:$("#ledgerFrom").val(), to:$("#ledgerTo").val()}, function (r) {
+      if (r.status !== "success") return;
+      $("#ledgerOpening").text(Number(r.data.opening_balance).toFixed(2));
+      $("#ledgerClosing").text(Number(r.data.closing_balance).toFixed(2));
+      $("#ledgerRows").empty();
+      r.data.rows.forEach(row => {
+        const actions = row.payment_id && ["Issued","Pending"].includes(row.status) ? `<button class="btn btn-sm btn-outline-primary cheque-status" data-id="${row.payment_id}">Update</button>` : "";
+        $("#ledgerRows").append(`<tr><td>${escHtml(row.date)}</td><td>${escHtml(row.project)}</td><td>${escHtml(row.type)}</td><td>${escHtml(row.reference)}</td><td>${Number(row.debit).toFixed(2)}</td><td>${Number(row.credit).toFixed(2)}</td><td>${Number(row.balance).toFixed(2)}</td><td>${escHtml(row.status)}</td><td>${actions}</td></tr>`);
+      });
+    });
+  }
+  $(document).on("click", ".supplier-ledger", function () {
+    $("#ledgerSupplierId").val($(this).data("id")); $("#ledgerSupplierName").text($(this).data("name"));
+    $("#ledgerProject").html('<option value="">All projects</option>');
+    $.get("../../Ajax/php/project.php", {action:"list"}, function (r) { if (r.status === "success") (r.data || []).forEach(p => $("#ledgerProject").append(new Option(p.name,p.id))); });
+    loadLedger(); $("#ledgerModal").modal("show");
+  });
+  $("#ledgerFilter").on("click", loadLedger);
+  $(document).on("click", ".cheque-status", function () {
+    const id=$(this).data("id");
+    Swal.fire({title:"Cheque status",input:"select",inputOptions:{Pending:"Pending",Realized:"Realized",Bounced:"Bounced",Cancelled:"Cancelled"},showCancelButton:true}).then(async r => {
+      if (!r.isConfirmed) return;
+      let date="";
+      if (r.value === "Realized") { const d=await Swal.fire({title:"Actual realization date",input:"date",showCancelButton:true}); if (!d.isConfirmed) return; date=d.value; }
+      $.post("../../Ajax/php/supplier_payment.php",{action:"status",id,status:r.value,actual_realization_date:date},function (res) { if (res.status === "success") { loadLedger(); suppliersTable.ajax.reload(); } else showAlert("error",res.message); }).fail(xhr => showAlert("error",xhr.responseJSON?.message || "Could not update cheque"));
+    });
+  });
   // Handle form submission
   $("#supplierForm").on("submit", function (e) {
     e.preventDefault();

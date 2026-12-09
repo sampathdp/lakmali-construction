@@ -11,17 +11,15 @@ if (!defined('APP_INIT')) {
 // PATH CONFIGURATION
 // ============================================
 define('BASE_PATH', dirname(__DIR__));
-// Auto-detect base URL
+// Derive the application mount point from the executing script. This supports
+// localhost subdirectories and production installations under a subdirectory.
 $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https://' : 'http://';
 $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-// For local: http://localhost/construction/
-// For live: https://yourdomain.com/
-if (in_array($host, ['localhost', '127.0.0.1', '::1'])) {
-    define('BASE_URL', $protocol . $host . '/construction/');
-} else {
-    // For live server - adjust if your app is in a subdirectory
-    define('BASE_URL', $protocol . $host . '/');
-}
+$scriptPath = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/index.php');
+$mount = preg_split('#/(?:views|Ajax)/#', $scriptPath, 2)[0];
+if ($mount === $scriptPath) $mount = dirname($scriptPath);
+$mount = rtrim($mount, '/.');
+define('BASE_URL', $protocol . $host . ($mount ? $mount : '') . '/');
 define('UPLOAD_PATH', BASE_PATH . '/uploads/');
 
 
@@ -73,7 +71,7 @@ if (session_status() === PHP_SESSION_NONE) {
         session_set_cookie_params([
             'lifetime' => 0,
             'path' => '/',
-            'domain' => $host,
+            'domain' => parse_url($protocol . $host, PHP_URL_HOST) ?: '',
             'secure' => !$isLocal && $isSecure,
             'httponly' => true,
             'samesite' => 'Strict'

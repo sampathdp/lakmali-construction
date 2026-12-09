@@ -13,6 +13,7 @@ if (!isset($_SESSION['id'])) {
 
 $sessionCompanyId = $_SESSION['company_id'] ?? 1;
 $action = $_POST['action'] ?? $_GET['action'] ?? '';
+requirePagePermission(in_array($action, ['create','update','delete'], true) ? 'Edit' : 'View');
 
 try {
     switch ($action) {
@@ -23,6 +24,8 @@ try {
             $emp->phone = trim($_POST['phone'] ?? '') ?: null;
             $emp->nic = trim($_POST['nic'] ?? '') ?: null;
             $emp->role = trim($_POST['role'] ?? '') ?: null;
+            $emp->category = trim($_POST['category'] ?? 'other');
+            $emp->daily_rate = isset($_POST['daily_rate']) && $_POST['daily_rate'] !== '' ? (float)$_POST['daily_rate'] : null;
             $emp->salary_type = trim($_POST['salary_type'] ?? 'monthly');
             $emp->rate = (float)($_POST['rate'] ?? 0);
             $emp->ot_rate = (float)($_POST['ot_rate'] ?? 0);
@@ -57,6 +60,8 @@ try {
             $emp->phone = trim($_POST['phone'] ?? '') ?: null;
             $emp->nic = trim($_POST['nic'] ?? '') ?: null;
             $emp->role = trim($_POST['role'] ?? '') ?: null;
+            $emp->category = trim($_POST['category'] ?? 'other');
+            $emp->daily_rate = isset($_POST['daily_rate']) && $_POST['daily_rate'] !== '' ? (float)$_POST['daily_rate'] : null;
             $emp->salary_type = trim($_POST['salary_type'] ?? $emp->salary_type);
             $emp->rate = (float)($_POST['rate'] ?? $emp->rate);
             $emp->ot_rate = (float)($_POST['ot_rate'] ?? $emp->ot_rate);
@@ -107,7 +112,7 @@ try {
             
             // Check if there are salary payments linked
             $db = new Database();
-            $check = $db->prepareSelect("SELECT COUNT(*) as count FROM salary_payments WHERE employee_id = ?", [$id]);
+            $check = $db->prepareSelect("SELECT COUNT(*) as count FROM salary_payments WHERE employee_id = ? AND company_id = ?", [$id, $sessionCompanyId]);
             if ($check && $row = $check->fetch()) {
                 if ($row['count'] > 0) {
                     $response['message'] = 'Cannot delete employee. They have salary payment records.';
@@ -115,6 +120,10 @@ try {
                 }
             }
             
+            foreach (['employee_attendance','employee_advances'] as $table) {
+                $q=$db->prepareSelect("SELECT id FROM $table WHERE employee_id=? AND company_id=? LIMIT 1",[$id,$sessionCompanyId]);
+                if ($q && $q->fetch()) { $response['message']='Employee has attendance or advance history.'; break 2; }
+            }
             if ($emp->delete()) {
                 AuditLog::logDelete($sessionCompanyId, 'employees', $emp->id, 'Employee deleted: ' . $emp->name);
                 $response = ['status' => 'success', 'message' => 'Employee deleted successfully'];

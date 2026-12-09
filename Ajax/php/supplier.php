@@ -15,6 +15,7 @@ if (!isset($_SESSION['id'])) {
 $sessionCompanyId = $_SESSION['company_id'] ?? 1;
 
 $action = $_POST['action'] ?? $_GET['action'] ?? '';
+requirePagePermission(in_array($action, ['create','update','delete'], true) ? 'Edit' : 'View');
 
 try {
     switch ($action) {
@@ -101,7 +102,7 @@ try {
             
             // Check if there are material purchases linked to this supplier
             $db = new Database();
-            $check = $db->prepareSelect("SELECT COUNT(*) as count FROM material_purchases WHERE supplier_id = ?", [$id]);
+            $check = $db->prepareSelect("SELECT COUNT(*) as count FROM material_purchases WHERE supplier_id = ? AND company_id = ?", [$id, $sessionCompanyId]);
             if ($check && $row = $check->fetch()) {
                 if ($row['count'] > 0) {
                     $response['message'] = 'Cannot delete supplier. They have active material purchases linked.';

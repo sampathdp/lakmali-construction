@@ -136,6 +136,14 @@ $loadDashboardScripts = true;
                         </div>
                     </div>
 
+
+                    <div class="row g-4 mb-4"><div class="col-12"><div class="data-card p-3"><h5>Retention dashboard</h5><div class="row g-2 mb-3"><div class="col-md-3">Total held: <b id="globalRetentionHeld">Rs. 0.00</b></div><div class="col-md-3">Upcoming (30 days): <b id="globalRetentionUpcoming">Rs. 0.00</b></div><div class="col-md-3">Eligible (incl. overdue): <b id="globalRetentionEligible">Rs. 0.00</b></div><div class="col-md-3">Overdue: <b id="globalRetentionOverdue">Rs. 0.00</b></div><div class="col-md-3">Claims submitted: <b id="globalRetentionClaims">Rs. 0.00</b></div><div class="col-md-3">Received: <b id="globalRetentionReceived">Rs. 0.00</b></div><div class="col-md-3">Remaining: <b id="globalRetentionRemaining">Rs. 0.00</b></div></div><h6>Upcoming release reminders</h6><div id="retentionReminders" class="mb-3"></div><div class="table-responsive"><table class="table"><thead><tr><th>Project</th><th>Held</th><th>Received</th><th>Remaining</th></tr></thead><tbody id="retentionProjectRows"></tbody></table></div></div></div></div>
+                    <div class="row g-4 mb-4"><div class="col-12"><div class="data-card p-3"><h5>Incoming cheque register</h5><div class="row g-2 mb-3"><div class="col-md-2"><select id="chequeReportProject" class="form-select"><option value="">All projects</option></select></div><div class="col-md-2"><select id="chequeReportStatus" class="form-select"><option value="">All statuses</option><option value="Open">Pending incoming</option><option>Received</option><option>Deposited</option><option>Pending</option><option>Realized</option><option>Bounced</option><option>Cancelled</option></select></div><div class="col-md-2"><select id="chequeReportBasis" class="form-select"><option value="received">Received date</option><option value="realized">Realized date</option></select></div><div class="col-md-2"><input id="chequeReportFrom" type="date" class="form-control"></div><div class="col-md-2"><input id="chequeReportTo" type="date" class="form-control"></div><div class="col-md-2"><button id="filterChequeReport" class="btn btn-primary">Filter</button></div></div><p>Pending incoming: <b id="globalChequePending">Rs. 0.00</b> ? Realized in selection: <b id="globalChequeRealized">Rs. 0.00</b></p><div class="table-responsive"><table class="table"><thead><tr><th>Project</th><th>Client</th><th>Cheque</th><th>Bank</th><th>Received</th><th>Realized</th><th>Amount</th><th>Status</th></tr></thead><tbody id="chequeReportRows"></tbody></table></div></div></div></div>
+
+                    <div class="row g-3 mb-4" id="financeSummaryCards"></div>
+                    <div class="card border-0 shadow-sm mb-4"><div class="card-body"><h5>Financial alerts</h5><div id="financeAlerts"></div></div></div>
+                    <div class="row g-4 mb-4"><div class="col-lg-6"><div class="card h-100"><div class="card-body"><h5>Monthly labour cost</h5><div style="height:260px"><canvas id="labourMonthlyChart"></canvas></div></div></div><div class="col-lg-6"><div class="card h-100"><div class="card-body"><h5>Project profitability</h5><div style="height:260px"><canvas id="projectProfitChart"></canvas></div></div></div></div>
+                    <div class="row g-4 mb-4"><div class="col-lg-6"><div class="card h-100"><div class="card-body"><h5>Retention overview</h5><div style="height:260px"><canvas id="retentionOverviewChart"></canvas></div></div></div><div class="col-lg-6"><div class="card h-100"><div class="card-body"><h5>Incoming and outgoing cheques</h5><div style="height:260px"><canvas id="chequeSummaryChart"></canvas></div></div></div></div>
                     <!-- KPI Cards -->
                     <div class="row g-4 mb-4">
                         <div class="col-sm-6 col-xl-3">
@@ -158,7 +166,7 @@ $loadDashboardScripts = true;
                                         <i class="fas fa-arrow-down"></i>
                                     </div>
                                     <div>
-                                        <div class="kpi-label">Income (This Month)</div>
+                                        <div class="kpi-label">Realized Payments (This Month)</div>
                                         <div class="kpi-value" id="kpi-total-income">Rs. 0.00</div>
                                     </div>
                                 </div>
@@ -171,7 +179,7 @@ $loadDashboardScripts = true;
                                         <i class="fas fa-arrow-up"></i>
                                     </div>
                                     <div>
-                                        <div class="kpi-label">Expenses (This Month)</div>
+                                        <div class="kpi-label">Recognized Costs (This Month)</div>
                                         <div class="kpi-value" id="kpi-total-expenses">Rs. 0.00</div>
                                     </div>
                                 </div>
@@ -184,7 +192,7 @@ $loadDashboardScripts = true;
                                         <i class="fas fa-chart-pie"></i>
                                     </div>
                                     <div>
-                                        <div class="kpi-label">Overall Profit/Loss</div>
+                                        <div class="kpi-label">Recognized Gross Profit</div>
                                         <div class="kpi-value" id="kpi-net-profit">Rs. 0.00</div>
                                     </div>
                                 </div>
@@ -197,7 +205,7 @@ $loadDashboardScripts = true;
                         <div class="col-12">
                             <div class="card border-0 shadow-sm h-100">
                                 <div class="card-header bg-white border-bottom pt-4 pb-3">
-                                    <h5 class="card-title mb-0 fw-bold"><i class="fas fa-chart-line me-2 text-primary"></i>Income vs Expenses (Last 6 Months)</h5>
+                                    <h5 class="card-title mb-0 fw-bold"><i class="fas fa-chart-line me-2 text-primary"></i>Receipts vs Recognized Costs (Last 6 Months)</h5>
                                 </div>
                                 <div class="card-body" style="position: relative; height: 320px; width: 100%;">
                                     <canvas id="trendLineChart"></canvas>
@@ -278,6 +286,7 @@ $loadDashboardScripts = true;
     </div>
 
     <?php include '../../includes/main-js.php'; ?>
+    <script src="<?php echo ajax_asset('js/receivables_dashboard.js'); ?>"></script>
     <script src="<?php echo ajax_asset('js/dashboard.js'); ?>"></script>
 </body>
 </html>

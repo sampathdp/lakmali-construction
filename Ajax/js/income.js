@@ -1,6 +1,8 @@
 // Income Tracking JavaScript for both Global and Project Detail Pages
 $(document).ready(function () {
   const currentProjectId = $("#current_project_id").val();
+  const makeKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
+  let requestKey=makeKey();
 
   // 1. PROJECT VIEW DATA TABLE
   if ($("#incomesTable").length) {
@@ -25,10 +27,11 @@ $(document).ready(function () {
           data: null,
           orderable: false,
           render: function (data, type, row) {
+            if (row.source_type) return '<span class="text-muted">Linked receipt</span>';
             return `
               <div class="d-flex gap-1 justify-content-end">
                 <button class="btn btn-sm btn-icon btn-outline-primary edit-income" data-id="${row.id}" title="Edit"><i class="fas fa-edit"></i></button>
-                <button class="btn btn-sm btn-icon btn-outline-danger delete-income" data-id="${row.id}" title="Delete"><i class="fas fa-trash"></i></button>
+
               </div>`;
           },
         },
@@ -61,7 +64,8 @@ $(document).ready(function () {
         payment_date: $("#income_payment_date").val(),
         payment_method: $("#income_payment_method").val(),
         reference_no: $("#income_reference_no").val(),
-        notes: $("#income_notes").val()
+        notes: $("#income_notes").val(),
+        request_key: requestKey
       };
       
       $.ajax({
@@ -71,6 +75,7 @@ $(document).ready(function () {
         dataType: "json",
         success: function (response) {
           if (response.status === "success") {
+            requestKey=makeKey();
             $("#incomeModal").modal("hide");
             incomesTable.ajax.reload(null, false);
             // Refresh stats if needed

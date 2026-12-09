@@ -27,6 +27,14 @@ $(document).ready(function () {
   }
   loadSuppliers();
 
+  const requestKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('');
+  let purchaseKey = requestKey(), paymentKey = requestKey();
+  $("#addPurchaseItem").on("click", function () {
+    $("#extraPurchaseItems").append('<div class="row g-2 mt-1 extra-item"><div class="col-md-4"><input class="form-control item-name" placeholder="Material" required></div><div class="col-md-2"><input type="number" class="form-control item-qty" step="0.001" min="0.001" placeholder="Qty" required></div><div class="col-md-2"><input class="form-control item-unit" placeholder="Unit" required></div><div class="col-md-3"><input type="number" class="form-control item-price" step="0.01" min="0.01" placeholder="Unit price" required></div><div class="col-md-1"><button type="button" class="btn btn-outline-danger remove-item">?</button></div></div>');
+  });
+  $(document).on("click", ".remove-item", function () { $(this).closest(".extra-item").remove(); calculatePurchaseTotals(); });
+  $(document).on("input", ".extra-item input", calculatePurchaseTotals);
+  $("#payment_method").on("change", function () { $("#chequeFields").toggleClass("d-none", this.value !== "cheque"); });
   // Initialize DataTable
   const purchasesTable = $("#purchasesTable").DataTable({
     ajax: {
@@ -97,12 +105,7 @@ $(document).ready(function () {
           return `
             <div class="d-flex gap-1 justify-content-end">
               ${paymentBtn}
-              <button class="btn btn-sm btn-icon btn-outline-primary edit-purchase" data-id="${row.id}" title="Edit">
-                  <i class="fas fa-edit"></i>
-              </button>
-              <button class="btn btn-sm btn-icon btn-outline-danger delete-purchase" data-id="${row.id}" title="Delete">
-                  <i class="fas fa-trash"></i>
-              </button>
+              <button class="btn btn-sm btn-icon btn-outline-info invoice-detail" data-id="${row.id}" title="Invoice details"><i class="fas fa-eye"></i></button>
             </div>`;
         },
       },
@@ -123,6 +126,7 @@ $(document).ready(function () {
       let advance = parseFloat($("#purchase_advance_paid").val()) || 0;
       
       let total = qty * price;
+      $(".extra-item").each(function () { total += (parseFloat($(this).find(".item-qty").val()) || 0) * (parseFloat($(this).find(".item-price").val()) || 0); });
       if (advance > total) {
           advance = total;
           $("#purchase_advance_paid").val(advance);
@@ -153,29 +157,25 @@ $(document).ready(function () {
       .prop("disabled", true)
       .html('<span class="spinner-border spinner-border-sm me-1"></span> Saving...');
 
-    const formData = {
-      action: $("#purchase_id").val() ? "update" : "create",
-      id: $("#purchase_id").val(),
-      project_id: currentProjectId,
-      supplier_id: $("#purchase_supplier_id").val(),
-      material_name: $("#purchase_material_name").val(),
-      quantity: $("#purchase_quantity").val(),
-      unit: $("#purchase_unit").val(),
-      unit_price: $("#purchase_unit_price").val(),
-      advance_paid: $("#purchase_advance_paid").val(),
-      purchase_date: $("#purchase_date").val(),
-      notes: $("#purchase_notes").val()
-    };
+    const items = [{ description: $("#purchase_material_name").val(), quantity: $("#purchase_quantity").val(), unit: $("#purchase_unit").val(), unit_price: $("#purchase_unit_price").val() }];
+    $(".extra-item").each(function () { items.push({description: $(this).find(".item-name").val(), quantity: $(this).find(".item-qty").val(), unit: $(this).find(".item-unit").val(), unit_price: $(this).find(".item-price").val()}); });
+    const formData = new FormData();
+    Object.entries({action:"create", project_id:currentProjectId, supplier_id:$("#purchase_supplier_id").val(), invoice_number:$("#purchase_invoice_number").val(), purchase_date:$("#purchase_date").val(), advance_paid:$("#purchase_advance_paid").val(), payment_method:$("#purchase_payment_method").val(), notes:$("#purchase_notes").val(), items:JSON.stringify(items), request_key:purchaseKey}).forEach(([k,v]) => formData.append(k,v));
+    const file = $("#purchase_invoice_file")[0].files[0]; if (file) formData.append("invoice_file",file);
 
     $.ajax({
       url: "../../Ajax/php/material_purchase.php",
       type: "POST",
       data: formData,
+      processData: false,
+      contentType: false,
       success: function (response) {
         if (response.status === "success") {
           showAlert("success", response.message || "Purchase recorded successfully");
           $("#purchaseModal").modal("hide");
           purchasesTable.ajax.reload();
+          purchaseKey = requestKey();
+          $("#extraPurchaseItems").empty();
           $("#purchaseForm")[0].reset();
           $("#purchaseForm").removeClass("was-validated");
           $("#purchase_id").val("");
@@ -215,76 +215,18 @@ $(document).ready(function () {
       }
   });
 
-  // Edit purchase
-  $(document).on("click", ".edit-purchase", function () {
-    const purchaseId = $(this).data("id");
-
-    $.get(
-      "../../Ajax/php/material_purchase.php",
-      { action: "get", id: purchaseId },
-      function (response) {
-        if (response.status === "success" && response.data) {
-          const purchase = response.data;
-          
-          $("#purchase_id").val(purchase.id);
-          $("#purchase_supplier_id").val(purchase.supplier_id);
-          $("#purchase_material_name").val(purchase.material_name);
-          $("#purchase_quantity").val(purchase.quantity);
-          $("#purchase_unit").val(purchase.unit);
-          $("#purchase_unit_price").val(purchase.unit_price);
-          $("#purchase_advance_paid").val(purchase.advance_paid);
-          
-          let d = purchase.purchase_date;
-          if (d && d.length > 10) d = d.substring(0,10);
-          $("#purchase_date").val(d);
-          
-          $("#purchase_notes").val(purchase.notes);
-          
-          calculatePurchaseTotals();
-
-          $("#purchaseModalLabel").html('<i class="fas fa-edit me-2"></i>Edit Purchase');
-          $("#purchaseModal").modal("show");
-        } else {
-          showAlert("error", response.message || "Failed to load data");
-        }
-      }
-    ).fail(function () {
-      showAlert("error", "An error occurred while loading data");
+  $(document).on("click", ".invoice-detail", function () {
+    $.get("../../Ajax/php/material_purchase.php", {action:"get",id:$(this).data("id")}, function (r) {
+      if (r.status !== "success") return;
+      const rows = (r.data.items || []).map(i => `${escHtml(i.description)}: ${i.quantity} ${escHtml(i.unit)} ? Rs. ${i.unit_price}`).join("<br>");
+      const link = r.data.invoice_file ? `<p><button class="btn btn-link download-invoice" data-id="${r.data.id}">Download invoice</button></p>` : "";
+      Swal.fire({title:escHtml(r.data.invoice_number || "Legacy purchase"),html:(rows || escHtml(r.data.material_name)) + link});
     });
   });
 
-  // Delete purchase
-  $(document).on("click", ".delete-purchase", function () {
-    const purchaseId = $(this).data("id");
-
-    Swal.fire({
-      title: "Are you sure?",
-      text: "This will delete the purchase and any associated payments.",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#dc3545",
-      cancelButtonColor: "#6c757d",
-      confirmButtonText: "Yes, delete it!",
-      cancelButtonText: "Cancel",
-      reverseButtons: true,
-    }).then((result) => {
-      if (result.isConfirmed) {
-        $.post(
-          "../../Ajax/php/material_purchase.php",
-          { action: "delete", id: purchaseId },
-          function (response) {
-            if (response.status === "success") {
-              showAlert("success", response.message || "Purchase deleted");
-              purchasesTable.ajax.reload();
-            } else {
-              showAlert("error", response.message || "Failed to delete");
-            }
-          }
-        ).fail(function () {
-          showAlert("error", "An error occurred while deleting");
-        });
-      }
-    });
+  $(document).on("click", ".download-invoice", function () {
+    const id=$(this).data("id");
+    $.ajax({url:"../../Ajax/php/material_purchase.php",data:{action:"attachment",id},xhrFields:{responseType:"blob"},success:function(blob){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="invoice";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}});
   });
 
   // --- SUPPLIER PAYMENT LOGIC ---
@@ -320,12 +262,14 @@ $(document).ready(function () {
         material_purchase_id: $("#payment_purchase_id").val(),
         amount: $("#payment_amount").val(),
         payment_date: $("#payment_date").val(),
-        notes: $("#payment_notes").val()
+        notes: $("#payment_notes").val(),
+        payment_method: $("#payment_method").val(), cheque_number: $("#cheque_number").val(), cheque_type: $("#cheque_type").val(), cheque_date: $("#cheque_date").val(), expected_realization_date: $("#expected_realization_date").val(), request_key: paymentKey
       };
 
       $.post("../../Ajax/php/supplier_payment.php", formData, function (response) {
         if (response.status === "success") {
           showAlert("success", response.message || "Payment recorded successfully");
+          paymentKey = requestKey();
           $("#paymentModal").modal("hide");
           purchasesTable.ajax.reload(); // Reload table to reflect new pending amount
         } else {

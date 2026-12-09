@@ -31,6 +31,19 @@ $(document).ready(function () {
                     $("#kpi-net-profit").prepend('- ');
                 }
 
+                const cards = [
+                    ['Project value',data.total_project_value],['Recognized costs',data.recognized_costs],['Payments received',data.realized_payments],['Client receivables',data.outstanding_receivables],
+                    ['Supplier outstanding',data.supplier_outstanding],['Subcontractor outstanding',data.subcontractor_outstanding],['Labour cost',data.labour_expenses],['Retention held',data.retention_held],
+                    ['Retention eligible',data.retention_eligible],['Incoming cheques pending',data.pending_incoming_cheques],['Outgoing cheques pending',data.pending_outgoing_cheques]
+                ];
+                const summary = $('#financeSummaryCards').empty();
+                cards.forEach(([label,value]) => { const col=$('<div class="col-md-3"></div>'),card=$('<div class="card h-100 border-0 shadow-sm"><div class="card-body"></div></div>');card.find('.card-body').append($('<small class="text-muted"></small>').text(label),$('<div class="fw-bold fs-5"></div>').text(fmtMoney(value)));summary.append(col.append(card)); });
+                const alerts = $('#financeAlerts').empty(), a=data.alerts;
+                [['Overdue retention claims',a.overdue_retention],['Pending incoming cheques',a.pending_incoming],['Upcoming outgoing cheques',a.upcoming_outgoing],['Bounced outgoing cheques',a.bounced_outgoing],['Bounced incoming cheques',a.bounced_incoming],['Supplier balances older than 30 days',a.supplier_pending_over_30_days]].forEach(([label,value])=>{if(Number(value)>0)alerts.append($('<div class="mb-1"></div>').text(`${label}: ${fmtMoney(value)}`));});
+                (a.budget_exceeded||[]).forEach(p=>alerts.append($('<div class="mb-1"></div>').text(`${p.name} exceeded budget (${p.budget_utilization}%).`)));
+                if(!alerts.children().length)alerts.text('No financial alerts.');
+                renderAdditionalCharts(data);
+
                 // Alert Card
                 $("#alert-pending-payables").text(fmtMoney(data.pending_payables));
 
@@ -72,6 +85,14 @@ $(document).ready(function () {
     let expensePieChartInstance = null;
     let projectsBarChartInstance = null;
     let trendLineChartInstance = null;
+    const extraCharts={};
+    function renderAdditionalCharts(data){
+      const draw=(id,type,labels,values,colors)=>{const ctx=document.getElementById(id);if(!ctx)return;if(extraCharts[id])extraCharts[id].destroy();extraCharts[id]=new Chart(ctx,{type,data:{labels,datasets:[{data:values,backgroundColor:colors}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}})};
+      draw('labourMonthlyChart','bar',data.trend.map(x=>x.month),data.trend.map(x=>x.labour),'#f59e0b');
+      draw('projectProfitChart','bar',data.projects.map(x=>x.name),data.projects.map(x=>x.gross_profit),data.projects.map(x=>x.gross_profit>=0?'#10b981':'#ef4444'));
+      draw('retentionOverviewChart','doughnut',['Received','Remaining'],[data.retention.received,data.retention.remaining],['#10b981','#f59e0b']);
+      draw('chequeSummaryChart','bar',['Incoming pending','Outgoing pending'],[data.pending_incoming_cheques,data.pending_outgoing_cheques],['#0ea5e9','#ef4444']);
+    }
 
     function renderTrendLineChart(trendData) {
         const ctx = document.getElementById('trendLineChart');
@@ -93,7 +114,7 @@ $(document).ready(function () {
                 labels: labels,
                 datasets: [
                     {
-                        label: 'Income',
+                        label: 'Receipts',
                         data: incomeData,
                         borderColor: '#10b981',
                         backgroundColor: 'rgba(16, 185, 129, 0.1)',
@@ -105,7 +126,7 @@ $(document).ready(function () {
                         pointHoverRadius: 6
                     },
                     {
-                        label: 'Expenses',
+                        label: 'Recognized costs',
                         data: expenseData,
                         borderColor: '#ef4444',
                         backgroundColor: 'rgba(239, 68, 68, 0.1)',
@@ -174,10 +195,10 @@ $(document).ready(function () {
         expensePieChartInstance = new Chart(ctx, {
             type: 'pie',
             data: {
-                labels: ['General Expenses', 'Material Purchases', 'Salaries'],
+                labels: ['General Expenses', 'Material Purchases', 'Labour', 'Subcontractors'],
                 datasets: [{
-                    data: [breakdown.general, breakdown.materials, breakdown.salaries],
-                    backgroundColor: ['#64748b', '#0ea5e9', '#f59e0b'],
+                    data: [breakdown.general, breakdown.materials, breakdown.salaries, breakdown.subcontractors],
+                    backgroundColor: ['#64748b', '#0ea5e9', '#f59e0b', '#8b5cf6'],
                     borderWidth: 1
                 }]
             },

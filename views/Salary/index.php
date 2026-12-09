@@ -122,7 +122,7 @@ $year = isset($_GET['year']) ? (int)$_GET['year'] : (int)date('Y');
                         </div>
 
                         <!-- Payment History Tab -->
-                        <div class="tab-pane fade" id="history" role="tabpanel">
+                        <div class="tab-pane fade" id="history" role="tabpanel"><div class="data-card p-3 mb-3"><div class="row g-2"><div class="col-md-3"><input type="date" id="salaryFrom" class="form-control"></div><div class="col-md-3"><input type="date" id="salaryTo" class="form-control"></div><div class="col-md-4"><select id="salaryEmployee" class="form-select"><option value="">All employees</option></select></div><div class="col-md-2"><button id="filterSalaryHistory" class="btn btn-primary">Filter</button></div></div></div>
                             <div class="data-card">
                                 <div class="data-card-body p-0">
                                     <table class="table table-hover mb-0" id="historyTable">
@@ -185,10 +185,11 @@ $year = isset($_GET['year']) ? (int)$_GET['year'] : (int)date('Y');
                             </div>
                         </div>
 
+                        <div class="mb-3"><label>Advances to deduct</label><input id="payAdvances" class="form-control" readonly></div><div class="mb-3"><label>Other deductions</label><input type="number" name="other_deductions" id="payOther" class="form-control" min="0" step="0.01" value="0"></div>
                         <div class="mb-3">
-                            <label class="form-label text-success fw-bold">Net Amount to Pay (Rs)</label>
-                            <input type="number" step="0.01" class="form-control fw-bold text-success" name="net_amount" id="payNet" required>
-                            <small class="text-muted">You can manually adjust the net amount if required.</small>
+                            <label class="form-label text-success fw-bold">Amount paid now (Rs)</label>
+                            <input type="number" step="0.01" class="form-control fw-bold text-success" name="amount_paid" id="payNet" required>
+                            <small class="text-muted">Gross less advances and other deductions; any unpaid balance remains payable.</small>
                         </div>
                         
                         <div class="mb-3">

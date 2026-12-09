@@ -67,6 +67,7 @@ $employees = $employeeObj->all();
                         </div>
                     </div>
 
+                    <div class="data-card mb-3 p-3"><div class="row g-2"><div class="col-md-3"><input type="date" id="advanceFrom" class="form-control"></div><div class="col-md-3"><input type="date" id="advanceTo" class="form-control"></div><div class="col-md-4"><select id="advanceEmployee" class="form-select"><option value="">All employees</option><?php foreach($employees as $emp): ?><option value="<?= $emp['id'] ?>"><?= htmlspecialchars($emp['name']) ?></option><?php endforeach; ?></select></div><div class="col-md-2"><button id="filterAdvances" class="btn btn-primary">Filter</button></div></div></div>
                     <div class="data-card">
                         <div class="data-card-body p-0">
                             <table class="table table-hover mb-0" id="advancesTable">
@@ -118,8 +119,9 @@ $employees = $employeeObj->all();
                             <label class="form-label">Date</label>
                             <input type="date" class="form-control" name="date" value="<?= date('Y-m-d') ?>" required>
                         </div>
+                        <div class="mb-3"><label class="form-label">Payment method</label><select name="payment_method" class="form-select"><option value="cash">Cash</option><option value="bank">Bank</option></select></div><div class="mb-3"><label class="form-label">Reference</label><input name="reference_number" class="form-control"></div>
                         <div class="mb-3">
-                            <label class="form-label">Notes (Optional)</label>
+                            <label class="form-label">Remarks</label>
                             <textarea class="form-control" name="notes" rows="2"></textarea>
                         </div>
                     </form>

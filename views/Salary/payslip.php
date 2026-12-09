@@ -44,8 +44,8 @@ $attendance = new Attendance();
 $attSummary = $attendance->getEmployeeAttendanceSummary($companyId, $empObj->id, $paymentObj->month, $paymentObj->year);
 $otHours = $attSummary['total_ot_hours'] ?? 0;
 $otRate = $empObj->ot_rate ?? 0;
-$otPay = $otHours * $otRate;
-$basicPay = $paymentObj->gross_amount - $otPay; // rough estimate if it's daily or monthly
+$otPay = $paymentObj->ot_amount !== null ? (float)$paymentObj->ot_amount : $otHours * $otRate;
+$basicPay = $paymentObj->basic_amount !== null ? (float)$paymentObj->basic_amount : $paymentObj->gross_amount - $otPay; // rough estimate if it's daily or monthly
 if ($basicPay < 0) $basicPay = $paymentObj->gross_amount;
 
 ?>
@@ -216,7 +216,7 @@ if ($basicPay < 0) $basicPay = $paymentObj->gross_amount;
         </table>
 
         <!-- Deductions -->
-        <?php if ($paymentObj->advance_deducted > 0): ?>
+        <?php if ($paymentObj->advance_deducted > 0 || ($paymentObj->other_deductions ?? 0) > 0): ?>
         <table class="salary-table">
             <thead>
                 <tr>
@@ -225,6 +225,7 @@ if ($basicPay < 0) $basicPay = $paymentObj->gross_amount;
                 </tr>
             </thead>
             <tbody>
+                <tr><td>Other deductions</td><td class="text-end">-<?= number_format($paymentObj->other_deductions ?? 0, 2) ?></td></tr>
                 <tr>
                     <td>Advance Deducted</td>
                     <td class="text-end">-<?= number_format($paymentObj->advance_deducted, 2) ?></td>
@@ -241,6 +242,7 @@ if ($basicPay < 0) $basicPay = $paymentObj->gross_amount;
             </tr>
         </table>
 
+        <table class="salary-table"><tr><td>Amount paid</td><td class="text-end">Rs. <?= number_format($paymentObj->amount,2) ?></td></tr><tr><td>Remaining payable</td><td class="text-end">Rs. <?= number_format($paymentObj->remaining_amount ?? 0,2) ?></td></tr></table>
         <!-- Signatures -->
         <div class="signature-section">
             <div class="signature-box">

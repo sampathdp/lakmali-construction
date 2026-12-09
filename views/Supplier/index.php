@@ -168,6 +168,7 @@ requirePagePermission('View');
         </div>
     </div>
 
+    <div class="modal fade" id="ledgerModal" tabindex="-1"><div class="modal-dialog modal-xl"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">Supplier ledger: <span id="ledgerSupplierName"></span></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><input type="hidden" id="ledgerSupplierId"><div class="row g-2 mb-3"><div class="col-md-4"><label>Project</label><select id="ledgerProject" class="form-select"><option value="">All projects</option></select></div><div class="col-md-3"><label>From</label><input type="date" id="ledgerFrom" class="form-control"></div><div class="col-md-3"><label>To</label><input type="date" id="ledgerTo" class="form-control"></div><div class="col-md-2 d-flex align-items-end"><button id="ledgerFilter" class="btn btn-primary">Filter</button></div></div><p>Opening: Rs. <strong id="ledgerOpening">0.00</strong> ? Outstanding: Rs. <strong id="ledgerClosing">0.00</strong></p><div class="table-responsive"><table class="table"><thead><tr><th>Date</th><th>Project</th><th>Type</th><th>Reference</th><th>Debit</th><th>Credit</th><th>Balance</th><th>Status</th><th></th></tr></thead><tbody id="ledgerRows"></tbody></table></div></div></div></div></div>
     <!-- Main JS -->
     <?php include '../../includes/main-js.php'; ?>
     <script src="<?php echo ajax_asset('js/supplier.js'); ?>"></script>

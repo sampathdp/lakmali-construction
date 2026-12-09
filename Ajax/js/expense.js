@@ -1,6 +1,8 @@
 // Expense Tracking JavaScript for both Global and Project Detail Pages
 $(document).ready(function () {
   const currentProjectId = $("#current_project_id").val();
+  const makeKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
+  let requestKey=makeKey();
 
   // 1. PROJECT VIEW DATA TABLE
   if ($("#expensesTable").length) {
@@ -39,9 +41,9 @@ $(document).ready(function () {
         { data: "description", defaultContent: "-" },
         {
           data: "attachment_path",
-          render: function (data) {
+          render: function (data, type, row) {
             if (data) {
-              return `<a href="../../${data}" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="fas fa-paperclip"></i> View</a>`;
+              return `<button class="btn btn-sm btn-outline-secondary download-expense" data-id="${row.id}"><i class="fas fa-paperclip"></i> Download</button>`;
             }
             return "-";
           },
@@ -52,7 +54,7 @@ $(document).ready(function () {
           render: function (data, type, row) {
             return `
               <div class="d-flex gap-1 justify-content-end">
-                <button class="btn btn-sm btn-icon btn-outline-danger delete-expense" data-id="${row.id}" title="Delete"><i class="fas fa-trash"></i></button>
+
               </div>`;
           },
         },
@@ -70,6 +72,9 @@ $(document).ready(function () {
         expensesTable.ajax.reload();
     });
 
+    $("#expensesTable").on("click", ".download-expense", function(){
+      $.ajax({url:"../../Ajax/php/expense.php",data:{action:"attachment",id:$(this).data("id")},xhrFields:{responseType:"blob"},success(blob){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="expense-document";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}});
+    });
     // Handle form submit
     $("#expenseForm").on("submit", function (e) {
       e.preventDefault();
@@ -86,6 +91,7 @@ $(document).ready(function () {
       const formData = new FormData(this);
       formData.append("action", $("#expense_id").val() ? "update" : "create");
       formData.append("project_id", currentProjectId);
+      formData.append("request_key", requestKey);
       
       $.ajax({
         url: "../../Ajax/php/expense.php",
@@ -96,6 +102,7 @@ $(document).ready(function () {
         dataType: "json",
         success: function (response) {
           if (response.status === "success") {
+            requestKey=makeKey();
             $("#expenseModal").modal("hide");
             expensesTable.ajax.reload(null, false);
             if (typeof loadProjectStats === 'function') loadProjectStats();

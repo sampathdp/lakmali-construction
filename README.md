@@ -2,6 +2,8 @@
 
 A robust, secure, and fully-featured Construction Project Management System built with PHP and MySQL. It replaces legacy ERP modules with a specialized construction tracking system, focusing on financial transparency, material tracking, and project accountability.
 
+For accounting definitions and deployment steps, read [Financial integration](FINANCIAL_INTEGRATION.md).
+
 ## Modules Included
 1. **Project Management**: Track projects from inception to completion with status tracking and budget monitoring.
 2. **Income Tracking**: Record all cash inflows per project with payment methods and reference numbers.
@@ -19,17 +21,14 @@ A robust, secure, and fully-featured Construction Project Management System buil
 1. **Clone & Configure**
    - Place the project files into your web root (e.g., `htdocs/construction`).
    - Open `config/database.php` and configure your local or production database credentials. Note that in a production environment (no `config/.local-dev` file present), credentials must be set via environment variables:
-     - `DB_HOST_PROD`
-     - `DB_NAME_PROD`
-     - `DB_USER_PROD`
-     - `DB_PASS_PROD`
+     - `DB_HOST`
+     - `DB_NAME`
+     - `DB_USER`
+     - `DB_PASS`
 
 2. **Database Migration**
    - Ensure your database has the base schema imported.
-   - Run the final configuration script to register the construction modules in the UI:
-     ```sql
-     source scratch/module_1_to_5_pages.sql;
-     ```
+   - Apply the one-time financial migrations in order: `scratch/phase1_supplier_purchases.sql` through `scratch/phase5_financial_indexes.sql`. See [Financial integration](FINANCIAL_INTEGRATION.md) for backup, deployment, rollback and validation instructions.
    - (Optional) You can use the `scratch/verify_data.sql` script to seed the system with sample data to test the Profit & Loss reporting.
 
 3. **Admin User Setup**

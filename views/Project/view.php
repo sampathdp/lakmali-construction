@@ -136,6 +136,7 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                         $cashColor = $cashPos >= 0 ? 'success' : 'danger';
                     ?>
                     
+                    <div class="detail-card mb-4 bg-white shadow-sm"><h5>Project financial overview</h5><div class="row g-3"><div class="col-md-3">Budget<br><b>Rs. <?= number_format((float)$project->budget,2) ?></b></div><div class="col-md-3">Contract value<br><b>Rs. <?= number_format($pnl['contract_value'],2) ?></b></div><div class="col-md-3"><a href="#retentionBillRows">Submitted / approved bills</a><br><b>Rs. <?= number_format($pnl['approved_bills'],2) ?></b></div><div class="col-md-3"><a href="#incomesTable">Payments received</a><br><b>Rs. <?= number_format($pnl['total_income'],2) ?></b></div><div class="col-md-3">Outstanding client receivables<br><b>Rs. <?= number_format($pnl['outstanding_receivables'],2) ?></b></div><div class="col-md-3"><a href="#retentionBillRows">Retention receivable</a><br><b>Rs. <?= number_format($pnl['retention_held'],2) ?></b></div><div class="col-md-3"><a href="#incomingChequeRows">Pending incoming cheques</a><br><b>Rs. <?= number_format($pnl['pending_incoming_cheques'],2) ?></b></div><div class="col-md-3">Budget utilization<br><b><?= $pnl['budget_utilization'] === null ? 'N/A' : number_format($pnl['budget_utilization'],1).'%' ?></b></div><div class="col-md-3"><a href="#purchasesTable">Material cost</a><br><b>Rs. <?= number_format($pnl['total_materials'],2) ?></b></div><div class="col-md-3"><a href="../Employee/attendance.php?project_id=<?= $project->id ?>">Labour cost</a><br><b>Rs. <?= number_format($pnl['total_labour'],2) ?></b></div><div class="col-md-3"><a href="#subOrdersTable">Subcontractor cost</a><br><b>Rs. <?= number_format($pnl['total_sub_orders'],2) ?></b></div><div class="col-md-3"><a href="#expensesTable">Other cost</a><br><b>Rs. <?= number_format($pnl['total_expenses'],2) ?></b></div><div class="col-md-3">Total recognized cost<br><b>Rs. <?= number_format($pnl['total_costs_accrual'],2) ?></b></div><div class="col-md-3">Gross project profit<br><b>Rs. <?= number_format($pnl['net_profit'],2) ?></b></div></div></div>
                     <div class="row g-4 mb-4">
                         <div class="col-md-12">
                             <div class="detail-card mb-3 border-0 bg-white shadow-sm">
@@ -166,8 +167,8 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                             <div class="detail-card border-0 bg-white shadow-sm">
                                 <h5 class="fw-bold mb-4 d-flex align-items-center"><div class="icon-circle bg-<?php echo $profitColor; ?>-subtle"><i class="fas fa-chart-pie"></i></div>Profit & Loss (Accrual)</h5>
                                 <div class="d-flex justify-content-between mb-2">
-                                    <span class="text-muted">Total Income</span>
-                                    <span class="fw-bold text-success">Rs. <?php echo number_format($pnl['total_income'], 2); ?></span>
+                                    <span class="text-muted">Approved bills less defect deductions</span>
+                                    <span class="fw-bold text-success">Rs. <?php echo number_format($pnl['recognized_revenue'], 2); ?></span>
                                 </div>
                                 <div class="d-flex justify-content-between mb-2">
                                     <span class="text-muted">General Expenses</span>
@@ -177,13 +178,14 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                                     <span class="text-muted">Material Purchases</span>
                                     <span class="fw-bold text-danger">- Rs. <?php echo number_format($pnl['total_materials'], 2); ?></span>
                                 </div>
+                                <div class="d-flex justify-content-between mb-2"><span class="text-muted">Labour (attendance)</span><span class="fw-bold text-danger">- Rs. <?php echo number_format($pnl['total_labour'], 2); ?></span></div>
                                 <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
                                     <span class="text-muted">Sub-Contractor Costs</span>
                                     <span class="fw-bold text-danger">- Rs. <?php echo number_format($pnl['total_sub_orders'], 2); ?></span>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-center">
-                                    <span class="fw-bold text-uppercase">Net Profit/Loss</span>
-                                    <span class="fs-4 fw-bold text-<?php echo $profitColor; ?>">Rs. <?php echo number_format(abs($netProfit), 2); ?></span>
+                                    <span class="fw-bold text-uppercase">Gross Project Profit/Loss</span>
+                                    <span class="fs-4 fw-bold text-<?php echo $profitColor; ?>"><?php echo $netProfit < 0 ? '- ' : ''; ?>Rs. <?php echo number_format(abs($netProfit), 2); ?></span>
                                 </div>
                             </div>
                         </div>
@@ -191,7 +193,7 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                         <!-- Cash Position Card -->
                         <div class="col-md-6">
                             <div class="detail-card border-0 bg-white shadow-sm">
-                                <h5 class="fw-bold mb-4 d-flex align-items-center"><div class="icon-circle bg-<?php echo $cashColor; ?>-subtle"><i class="fas fa-wallet"></i></div>Cash Position</h5>
+                                <h5 class="fw-bold mb-4 d-flex align-items-center"><div class="icon-circle bg-<?php echo $cashColor; ?>-subtle"><i class="fas fa-wallet"></i></div>Recorded Project Cash</h5>
                                 <div class="d-flex justify-content-between mb-2">
                                     <span class="text-muted">Cash Received</span>
                                     <span class="fw-bold text-success">Rs. <?php echo number_format($pnl['total_income'], 2); ?></span>
@@ -205,12 +207,13 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                                     <span class="fw-bold text-danger">- Rs. <?php echo number_format($pnl['materials_paid'], 2); ?></span>
                                 </div>
                                 <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
-                                    <span class="text-muted">Cash Paid (Sub Orders)</span>
-                                    <span class="fw-bold text-danger">- Rs. <?php echo number_format($pnl['total_sub_orders'], 2); ?></span>
+                                    <span class="text-muted">Cash Paid (Subcontractors)</span>
+                                    <span class="fw-bold text-danger">- Rs. <?php echo number_format($pnl['subcontractor_paid'], 2); ?></span>
                                 </div>
+                                <small class="text-muted d-block mb-2">Excludes payroll and historical subcontractor payments without payment records.</small>
                                 <div class="d-flex justify-content-between align-items-center">
-                                    <span class="fw-bold text-uppercase">Net Cash on Hand</span>
-                                    <span class="fs-4 fw-bold text-<?php echo $cashColor; ?>">Rs. <?php echo number_format(abs($cashPos), 2); ?></span>
+                                    <span class="fw-bold text-uppercase">Net Recorded Cash</span>
+                                    <span class="fs-4 fw-bold text-<?php echo $cashColor; ?>"><?php echo $cashPos < 0 ? '- ' : ''; ?>Rs. <?php echo number_format(abs($cashPos), 2); ?></span>
                                 </div>
                             </div>
                         </div>
@@ -257,6 +260,10 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                             </div>
                         </div>
                     </div>
+
+
+                    <div class="row g-4 mb-4"><div class="col-12"><div class="data-card"><div class="data-card-header d-flex justify-content-between align-items-center"><h5>Retention management</h5><div><button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#retentionSettingsModal">Contract terms</button> <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#retentionBillModal">Add bill</button></div></div><div class="data-card-body"><p>Held: Rs. <b id="projectRetentionHeld">0.00</b> ? Received: Rs. <b id="projectRetentionReceived">0.00</b> ? Remaining: Rs. <b id="projectRetentionRemaining">0.00</b></p><div class="table-responsive"><table class="table"><thead><tr><th>Bill</th><th>Date</th><th>Gross</th><th>%</th><th>Retained</th><th>Net</th><th>Expected release</th><th>Released</th><th>Last release</th><th>Deducted</th><th>Remaining</th><th>Claim submitted</th><th>Status</th><th>Actions</th></tr></thead><tbody id="retentionBillRows"></tbody></table></div></div></div></div></div>
+                    <div class="row g-4 mb-4"><div class="col-12"><div class="data-card"><div class="data-card-header d-flex justify-content-between align-items-center"><h5>Incoming client cheques</h5><button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#incomingChequeModal">Register cheque</button></div><div class="data-card-body"><p>Pending incoming: Rs. <b id="projectPendingCheques">0.00</b> ? Realized: Rs. <b id="projectRealizedCheques">0.00</b></p><div class="table-responsive"><table class="table"><thead><tr><th>Client</th><th>Cheque</th><th>Bank</th><th>Received</th><th>Expected</th><th>Actual realization</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead><tbody id="incomingChequeRows"></tbody></table></div></div></div></div></div>
 
                     <!-- Expenses Tracking -->
                     <div class="row g-4 mb-4">
@@ -350,13 +357,19 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                                             <tbody></tbody>
                                         </table>
                                     </div>
+                    <div class="data-card mb-4"><div class="data-card-header"><h5>Subcontractor reconciliation</h5><small>Recognized costs come from sub-order records. Bills are reference only.</small></div><div class="table-responsive"><table class="table"><thead><tr><th>Subcontractor</th><th>Contract</th><th>Recognized cost</th><th>Approved bills</th><th>Advances</th><th>Other payments</th><th>Outstanding</th><th>Cost less bills</th></tr></thead><tbody id="subOverviewRows"></tbody></table></div></div>
                     <!-- Sub Orders Tracking -->
                     <div class="row g-4 mb-4">
                         <div class="col-12">
                             <div class="data-card">
                                 <div class="data-card-header d-flex justify-content-between align-items-center">
-                                    <h5 class="mb-0 fw-bold d-flex align-items-center"><div class="icon-circle bg-warning-subtle"><i class="fas fa-truck-loading"></i></div>Sub Orders</h5>
+                                    <h5 class="mb-0 fw-bold d-flex align-items-center"><div class="icon-circle bg-warning-subtle"><i class="fas fa-truck-loading"></i></div>Subcontractor Costs</h5>
                                     <div>
+                                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#contractorModal">Subcontractor</button>
+                                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#assignmentModal">Assignment</button>
+                                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#subPaymentModal">Advance / payment</button>
+                                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#subBillModal">Bill summary</button>
+                                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#subLedgerModal">Ledger</button>
                                         <button class="btn btn-sm btn-warning text-dark px-3 shadow-sm rounded-pill" data-bs-toggle="modal" data-bs-target="#subOrderModal">
                                             <i class="fas fa-plus me-1"></i> Add Sub Order
                                         </button>
@@ -415,7 +428,6 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                                 <select class="form-select" id="income_payment_method" required>
                                     <option value="cash">Cash</option>
                                     <option value="bank">Bank Transfer</option>
-                                    <option value="cheque">Cheque</option>
                                     <option value="online">Online/Card</option>
                                 </select>
                             </div>
@@ -518,6 +530,8 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                                 <input type="date" class="form-control" id="purchase_date" required>
                             </div>
                             
+                            <div class="col-md-6"><label class="form-label">Invoice number *</label><input id="purchase_invoice_number" class="form-control" required></div>
+                            <div class="col-md-6"><label class="form-label">Invoice / receipt</label><input type="file" id="purchase_invoice_file" class="form-control" accept=".pdf,.jpg,.jpeg,.png"></div>
                             <div class="col-md-12">
                                 <label for="purchase_material_name" class="form-label">Material Name <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control" id="purchase_material_name" required placeholder="e.g. Cement (Ambuja)">
@@ -536,8 +550,8 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                                 <input type="number" step="0.01" min="0.01" class="form-control" id="purchase_unit_price" required>
                             </div>
                             
+                            <div class="col-12"><button type="button" id="addPurchaseItem" class="btn btn-outline-primary btn-sm">Add item</button><div id="extraPurchaseItems"></div></div>
                             <hr class="my-4">
-                            
                             <div class="col-md-4">
                                 <label for="purchase_total_amount" class="form-label">Total Amount</label>
                                 <input type="text" class="form-control fw-bold bg-light" id="purchase_total_amount" readonly value="0.00">
@@ -551,8 +565,9 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                                 <input type="text" class="form-control fw-bold text-danger bg-light" id="purchase_pending_amount" readonly value="0.00">
                             </div>
                             
+                            <div class="col-md-6"><label class="form-label">Payment method</label><select id="purchase_payment_method" class="form-select"><option value="cash">Cash</option><option value="bank">Bank</option></select></div>
                             <div class="col-md-12">
-                                <label for="purchase_notes" class="form-label">Notes</label>
+                                <label for="purchase_notes" class="form-label">Remarks</label>
                                 <textarea class="form-control" id="purchase_notes" rows="2" placeholder="Optional notes..."></textarea>
                             </div>
                         </div>
@@ -595,6 +610,8 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                                 <label for="payment_date" class="form-label">Payment Date <span class="text-danger">*</span></label>
                                 <input type="date" class="form-control" id="payment_date" required>
                             </div>
+                            <div class="col-md-12"><label class="form-label">Method</label><select id="payment_method" class="form-select"><option value="cash">Cash</option><option value="bank">Bank</option><option value="cheque">Cheque</option></select></div>
+                            <div id="chequeFields" class="col-12 d-none"><div class="row g-2"><div class="col-md-6"><input id="cheque_number" class="form-control" placeholder="Cheque number"></div><div class="col-md-6"><select id="cheque_type" class="form-select"><option value="cash">Cash cheque</option><option value="post_dated">Post dated cheque</option></select></div><div class="col-md-6"><label>Cheque date</label><input type="date" id="cheque_date" class="form-control"></div><div class="col-md-6"><label>Expected realization</label><input type="date" id="expected_realization_date" class="form-control"></div></div></div>
                             <div class="col-md-12">
                                 <label for="payment_notes" class="form-label">Notes</label>
                                 <textarea class="form-control" id="payment_notes" rows="2" placeholder="Cheque no, transfer ref..."></textarea>
@@ -612,6 +629,19 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
         </div>
     </div>
 
+
+    <div class="modal fade" id="contractorModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><form id="contractorForm"><div class="modal-header"><h5 class="modal-title">Subcontractor details</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-2"><label>Edit existing</label><select id="contractorManageSelect" class="form-select contractor-select"></select></div><input type="hidden" name="id" id="contractorEditId"><div class="mb-2"><label>Name</label><input name="name" class="form-control" required></div><div class="mb-2"><label>Phone</label><input name="phone" class="form-control"></div><div class="mb-2"><label>Address</label><textarea name="address" class="form-control"></textarea></div><div class="mb-2"><label>Notes</label><textarea name="notes" class="form-control"></textarea></div><div class="mb-2"><label>Status</label><select name="status" class="form-select"><option value="active">Active</option><option value="inactive">Inactive</option></select></div></div><div class="modal-footer"><button type="submit" class="btn btn-primary">Save subcontractor</button></div></form></div></div></div>
+    <div class="modal fade" id="assignmentModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><form id="assignmentForm"><div class="modal-header"><h5 class="modal-title">Project assignment</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-2"><label>Subcontractor</label><select name="subcontractor_id" class="form-select contractor-select" required></select></div><div class="mb-2"><label>Work description</label><textarea name="work_description" class="form-control"></textarea></div><div class="mb-2"><label>Contract value (optional)</label><input type="number" name="contract_amount" class="form-control" min="0" step="0.01"></div><div class="mb-2"><label>Status</label><select name="status" class="form-select"><option value="active">Active</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></div></div><div class="modal-footer"><button class="btn btn-primary">Save assignment</button></div></form></div></div></div>
+    <div class="modal fade" id="subPaymentModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><form id="subPaymentForm"><div class="modal-header"><h5 class="modal-title">Subcontractor advance / payment</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-2"><label>Subcontractor</label><select name="subcontractor_id" class="form-select contractor-select" required></select></div><div class="mb-2"><label>Type</label><select name="action" class="form-select"><option value="advance">Advance</option><option value="payment">Other payment</option></select></div><div class="mb-2"><label>Date</label><input type="date" name="payment_date" class="form-control" required></div><div class="mb-2"><label>Amount</label><input type="number" name="amount" min="0.01" step="0.01" class="form-control" required></div><div class="mb-2"><label>Method</label><select name="payment_method" class="form-select"><option value="cash">Cash</option><option value="bank">Bank</option></select></div><div class="mb-2"><label>Reference</label><input name="reference_number" class="form-control"></div><div class="mb-2"><label>Remarks</label><textarea name="remarks" class="form-control"></textarea></div><div class="mb-2"><label>Attachment</label><input type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png" class="form-control"></div></div><div class="modal-footer"><button class="btn btn-primary">Record payment</button></div></form></div></div></div>
+    <div class="modal fade" id="subBillModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><form id="subBillForm"><div class="modal-header"><h5 class="modal-title">Bill summary ? reference only</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="alert alert-info">This bill records a liability for reconciliation. It does not add a project expense.</div><div class="mb-2"><label>Subcontractor</label><select name="subcontractor_id" class="form-select contractor-select" required></select></div><div class="mb-2"><label>Bill reference</label><input name="reference_number" class="form-control" required></div><div class="row g-2 mb-2"><div class="col"><label>Period from</label><input type="date" name="period_start" class="form-control" required></div><div class="col"><label>Period to</label><input type="date" name="period_end" class="form-control" required></div></div><div class="mb-2"><label>Bill date</label><input type="date" name="bill_date" class="form-control" required></div><div class="mb-2"><label>Bill amount</label><input type="number" name="amount" min="0.01" step="0.01" class="form-control" required></div><div class="mb-2"><label>Remarks</label><textarea name="remarks" class="form-control"></textarea></div><div class="mb-2"><label>Attachment</label><input type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png" class="form-control"></div></div><div class="modal-footer"><button class="btn btn-primary">Save bill summary</button></div></form></div></div></div>
+    <div class="modal fade" id="subLedgerModal" tabindex="-1"><div class="modal-dialog modal-xl"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">Subcontractor ledger</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="row g-2"><div class="col-md-3"><select id="ledgerContractor" class="form-select contractor-select"></select></div><div class="col-md-3"><select id="ledgerProject" class="form-select"><option value="">All projects</option></select></div><div class="col-md-2"><input type="date" id="ledgerFrom" class="form-control"></div><div class="col-md-2"><input type="date" id="ledgerTo" class="form-control"></div><div class="col-md-2"><button id="loadSubLedger" class="btn btn-primary">Filter</button></div></div><p class="mt-3">Contract: Rs. <b id="subContractTotal">0.00</b> ? Recognized cost: Rs. <b id="subCostTotal">0.00</b> ? Bills: Rs. <b id="subBillTotal">0.00</b> ? Advances: Rs. <b id="subAdvanceTotal">0.00</b> ? Other paid: Rs. <b id="subOtherTotal">0.00</b> ? Outstanding: Rs. <b id="subOutstanding">0.00</b> ? Cost less bills: Rs. <b id="subUnbilled">0.00</b></p><div class="table-responsive"><table class="table"><thead><tr><th>Date</th><th>Project</th><th>Type</th><th>Reference</th><th>Bill</th><th>Paid</th><th>Balance</th><th>Attachment</th></tr></thead><tbody id="subLedgerRows"></tbody></table></div></div></div></div></div>
+
+
+    <div class="modal fade" id="retentionSettingsModal"><div class="modal-dialog modal-lg"><div class="modal-content"><form id="retentionSettingsForm"><div class="modal-header"><h5>Project retention terms</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="row g-2"><div class="col-md-6"><label>Client</label><input name="client_name" class="form-control" required></div><div class="col-md-6"><label>Original project value</label><input name="original_value" type="number" min="0" step="0.01" class="form-control"></div><div class="col-md-6"><label>Project start</label><input name="project_start_date" type="date" class="form-control"></div><div class="col-md-6"><label>Completion date</label><input name="completion_date" type="date" class="form-control"></div><div class="col-md-6"><label>Default retention %</label><input name="default_percentage" type="number" min="0" max="100" step="0.0001" class="form-control" required></div><div class="col-md-6"><label>Defects period (months)</label><input name="default_defects_months" type="number" min="0" max="240" class="form-control" required></div><div class="col-12"><label>Release conditions</label><textarea name="release_conditions" class="form-control"></textarea></div><div class="col-12"><label>Remarks</label><textarea name="remarks" class="form-control"></textarea></div></div></div><div class="modal-footer"><button class="btn btn-primary">Save terms</button></div></form></div></div></div>
+    <div class="modal fade" id="retentionBillModal"><div class="modal-dialog modal-lg"><div class="modal-content"><form id="retentionBillForm"><div class="modal-header"><h5>Submitted bill retention</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="row g-2"><div class="col-md-6"><label>Bill reference</label><input name="bill_reference" class="form-control" required></div><div class="col-md-6"><label>Bill label</label><input name="bill_label" class="form-control" placeholder="First, second, final?"></div><div class="col-md-4"><label>Bill date</label><input name="bill_date" type="date" class="form-control" required></div><div class="col-md-4"><label>Gross amount</label><input name="gross_amount" type="number" min="0.01" step="0.01" class="form-control" required></div><div class="col-md-4"><label>Retention %</label><input name="retention_percentage" type="number" min="0" max="100" step="0.0001" class="form-control" required></div><div class="col-md-4"><label>Retained</label><input id="retentionCalculated" class="form-control" readonly></div><div class="col-md-4"><label>Net before other deductions</label><input id="retentionNet" class="form-control" readonly></div><div class="col-md-4"><label>Defects period (months)</label><input name="defects_months" type="number" min="0" max="240" class="form-control" required></div><div class="col-md-6"><label>Expected release date</label><input name="expected_release_date" type="date" class="form-control"></div><div class="col-md-6"><label>Remarks</label><input name="remarks" class="form-control"></div></div><small>Expected date defaults to project completion plus the selected defects period.</small></div><div class="modal-footer"><button class="btn btn-primary">Save bill retention</button></div></form></div></div></div>
+    <div class="modal fade" id="retentionEventModal"><div class="modal-dialog"><div class="modal-content"><form id="retentionEventForm"><div class="modal-header"><h5>Retention release / defect deduction</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><input type="hidden" name="retention_bill_id"><div class="mb-2"><label>Type</label><select name="event_type" class="form-select"><option value="release">Cash received</option><option value="deduction">Defect deduction</option></select></div><div class="mb-2"><label>Amount</label><input name="amount" type="number" min="0.01" step="0.01" class="form-control" required></div><div class="mb-2"><label>Receipt method</label><select name="payment_method" class="form-select"><option value="bank">Bank</option><option value="cash">Cash</option></select></div><div class="mb-2"><label>Actual received / deduction date</label><input name="event_date" type="date" class="form-control" required></div><div class="mb-2"><label>Description</label><textarea name="description" class="form-control"></textarea></div><div class="mb-2"><label>Supporting document</label><input name="attachment" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control"></div></div><div class="modal-footer"><button class="btn btn-primary">Record event</button></div></form></div></div></div>
+    <div class="modal fade" id="incomingChequeModal"><div class="modal-dialog modal-lg"><div class="modal-content"><form id="incomingChequeForm"><div class="modal-header"><h5>Incoming client cheque</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="alert alert-info">A received cheque is pending money. Project income updates only when marked realized.</div><div class="row g-2"><div class="col-md-6"><label>Client</label><input name="client_name" class="form-control" required></div><div class="col-md-6"><label>Retention bill (optional)</label><select name="retention_bill_id" id="chequeRetentionBill" class="form-select"><option value="">Regular project payment</option></select></div><div class="col-md-6"><label>Cheque number</label><input name="cheque_number" class="form-control" required></div><div class="col-md-6"><label>Bank</label><input name="bank_name" class="form-control" required></div><div class="col-md-6"><label>Amount</label><input name="amount" type="number" min="0.01" step="0.01" class="form-control" required></div><div class="col-md-4"><label>Cheque date</label><input name="cheque_date" type="date" class="form-control" required></div><div class="col-md-4"><label>Received date</label><input name="received_date" type="date" class="form-control" required></div><div class="col-md-4"><label>Expected realization</label><input name="expected_realization_date" type="date" class="form-control" required></div><div class="col-12"><label>Remarks</label><textarea name="remarks" class="form-control"></textarea></div><div class="col-12"><label>Cheque image</label><input name="attachment" type="file" accept=".jpg,.jpeg,.png,.pdf" class="form-control"></div></div></div><div class="modal-footer"><button class="btn btn-primary">Register cheque</button></div></form></div></div></div>
+
     <!-- Sub Order Modal -->
     <div class="modal fade" id="subOrderModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
@@ -628,8 +658,8 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                         
                         <div class="row g-3">
                             <div class="col-md-12">
-                                <label for="suborder_contractor_name" class="form-label">Contractor Name <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" id="suborder_contractor_name" required>
+                                <label for="suborder_contractor_id" class="form-label">Subcontractor <span class="text-danger">*</span></label>
+                                <select class="form-select contractor-select" id="suborder_contractor_id" required><option value="">Select subcontractor</option></select>
                             </div>
                             <div class="col-md-6">
                                 <label for="suborder_amount" class="form-label">Amount (Rs.) <span class="text-danger">*</span></label>
@@ -663,5 +693,6 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
     <script src="<?php echo ajax_asset('js/expense.js'); ?>"></script>
     <script src="<?php echo ajax_asset('js/material_purchase.js'); ?>"></script>
     <script src="<?php echo ajax_asset('js/project_suborder.js'); ?>"></script>
+    <script src="<?php echo ajax_asset('js/receivables.js'); ?>"></script>
 </body>
 </html>

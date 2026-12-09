@@ -9,6 +9,9 @@ class Income
     public $payment_method;
     public $reference_no;
     public $notes;
+    public $source_type;
+    public $source_id;
+    public $request_key;
     public $created_at;
     public $updated_at;
     private $db;
@@ -32,13 +35,15 @@ class Income
             $this->payment_method = $row['payment_method'];
             $this->reference_no = $row['reference_no'];
             $this->notes = $row['notes'];
+            $this->source_type = $row['source_type'] ?? null;
+            $this->source_id = $row['source_id'] ?? null;
             $this->created_at = $row['created_at'];
             $this->updated_at = $row['updated_at'];
         }
     }
 
     public function create(){
-        $query = "INSERT INTO `incomes` (`company_id`, `project_id`, `amount`, `payment_date`, `payment_method`, `reference_no`, `notes`) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        $query = "INSERT INTO `incomes` (`company_id`, `project_id`, `amount`, `payment_date`, `payment_method`, `reference_no`, `notes`, `request_key`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         $success = $this->db->prepareExecute($query, [
             $this->company_id,
             $this->project_id,
@@ -46,7 +51,8 @@ class Income
             $this->payment_date,
             $this->payment_method,
             $this->reference_no,
-            $this->notes
+            $this->notes,
+            $this->request_key
         ]);
 
         if($success){
@@ -129,6 +135,8 @@ class Income
             'payment_method' => $this->payment_method,
             'reference_no' => $this->reference_no,
             'notes' => $this->notes,
+            'source_type' => $this->source_type,
+            'source_id' => $this->source_id,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at
         ];

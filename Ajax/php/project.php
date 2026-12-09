@@ -15,6 +15,7 @@ if (!isset($_SESSION['id'])) {
 $sessionCompanyId = $_SESSION['company_id'] ?? 1;
 
 $action = $_POST['action'] ?? $_GET['action'] ?? '';
+requirePagePermission(in_array($action, ['create','update','delete'], true) ? 'Edit' : 'View');
 
 try {
     switch ($action) {
@@ -109,6 +110,11 @@ try {
                 break;
             }
             
+            $db = new Database();
+            foreach (['incomes','expenses','material_purchases','project_sub_orders','employee_attendance','retention_bills','incoming_cheques','subcontractor_payments','subcontractor_bills'] as $table) {
+                $q=$db->prepareSelect("SELECT id FROM $table WHERE company_id=? AND project_id=? LIMIT 1",[$sessionCompanyId,$id]);
+                if ($q && $q->fetch()) { $response['message']='This project has financial history and cannot be removed.'; break 2; }
+            }
             // Soft delete
             if ($project->delete()) {
                 AuditLog::logDelete($sessionCompanyId, 'projects', $project->id, 'Project deleted: ' . $project->name);

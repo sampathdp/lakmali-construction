@@ -15,6 +15,7 @@ if (!isset($_SESSION['id'])) {
 $sessionCompanyId = $_SESSION['company_id'] ?? 1;
 
 $action = $_POST['action'] ?? $_GET['action'] ?? '';
+requirePagePermission(in_array($action, ['create','update','delete'], true) ? 'Edit' : 'View');
 
 // Helper function for secure file upload
 function handleFileUpload($fileInputName) {
@@ -70,6 +71,17 @@ function handleFileUpload($fileInputName) {
 
 try {
     switch ($action) {
+        case 'attachment':
+            $id=(int)($_GET['id']??0);
+            $q=(new Database())->prepareSelect('SELECT attachment_path FROM expenses WHERE id=? AND company_id=?',[$id,$sessionCompanyId]);
+            $r=$q?$q->fetch():false;
+            if (!$r || !$r['attachment_path']) { http_response_code(404); exit; }
+            $path=BASE_PATH.'/uploads/expenses/'.basename($r['attachment_path']);
+            if (!is_file($path)) { http_response_code(404); exit; }
+            header('Content-Type: '.(new finfo(FILEINFO_MIME_TYPE))->file($path));
+            header('Content-Disposition: attachment; filename="expense.'.pathinfo($path,PATHINFO_EXTENSION).'"');
+            readfile($path);exit;
+
         case 'list':
             $expense = new Expense();
             $expense->company_id = $sessionCompanyId;
@@ -80,12 +92,17 @@ try {
         case 'create':
             $expense = new Expense();
             $expense->company_id = $sessionCompanyId;
+            $expense->request_key = $_POST['request_key'] ?? null;
+            if (!$expense->request_key) { $response['message']='Submission key required.'; break; }
+            if ($expense->request_key !== null && !preg_match('/^[a-f0-9]{32}$/', $expense->request_key)) { $response['message']='Invalid submission key.'; break; }
             $expense->project_id = (int)($_POST['project_id'] ?? 0);
             $expense->category_id = (int)($_POST['category_id'] ?? 0);
             $expense->amount = (float)($_POST['amount'] ?? 0);
             $expense->expense_date = trim($_POST['expense_date'] ?? '');
             $expense->description = trim($_POST['description'] ?? '') ?: null;
             
+            $d=DateTimeImmutable::createFromFormat('!Y-m-d', $expense->expense_date);
+            if (!$d || $d->format('Y-m-d')!==$expense->expense_date || !is_finite((float)$expense->amount)) { $response['message']='Invalid date or amount.'; break; }
             if (!$expense->project_id || !$expense->category_id || $expense->amount <= 0 || empty($expense->expense_date)) {
                 $response['message'] = 'Project, Category, valid amount, and date are required.';
                 break;
@@ -98,6 +115,8 @@ try {
                 break;
             }
 
+            $check=(new Database())->prepareSelect('SELECT id FROM expense_categories WHERE id=? AND company_id=?',[$expense->category_id,$sessionCompanyId]);
+            if (!$check || !$check->fetch()) { $response['message']='Invalid expense category.'; break; }
             // Handle file upload
             try {
                 $expense->attachment_path = handleFileUpload('attachment');
@@ -110,6 +129,7 @@ try {
                 AuditLog::logCreate($sessionCompanyId, 'expenses', $expense->id, 'Expense recorded for project ID: ' . $expense->project_id);
                 $response = ['status' => 'success', 'message' => 'Expense recorded successfully', 'id' => $expense->id];
             } else {
+                if ($expense->attachment_path) @unlink(BASE_PATH.'/'.$expense->attachment_path);
                 $response['message'] = 'Failed to record expense.';
             }
             break;
@@ -125,6 +145,7 @@ try {
                 $response['message'] = 'Expense record not found';
                 break;
             }
+            $previous=$expense->getData();
 
             // Update core fields
             $expense->category_id = (int)($_POST['category_id'] ?? $expense->category_id);
@@ -149,7 +170,7 @@ try {
             }
 
             if ($expense->update()) {
-                AuditLog::logUpdate($sessionCompanyId, 'expenses', $expense->id, 'Expense updated for project ID: ' . $expense->project_id);
+                AuditLog::logUpdate($sessionCompanyId, 'expenses', $expense->id, 'record', $previous, $expense->getData(), 'Expense corrected');
                 $response = ['status' => 'success', 'message' => 'Expense updated successfully'];
             } else {
                 $response['message'] = 'Failed to update expense record.';
@@ -174,24 +195,7 @@ try {
             break;
 
         case 'delete':
-            $id = (int)($_POST['id'] ?? 0);
-            if (!$id) {
-                $response['message'] = 'Invalid expense ID';
-                break;
-            }
-            $expense = new Expense($id);
-
-            if (!$expense->id || (int)$expense->company_id !== (int)$sessionCompanyId) {
-                $response['message'] = 'Expense record not found';
-                break;
-            }
-            
-            if ($expense->delete()) {
-                AuditLog::logDelete($sessionCompanyId, 'expenses', $expense->id, 'Expense deleted for project ID: ' . $expense->project_id);
-                $response = ['status' => 'success', 'message' => 'Expense record deleted successfully'];
-            } else {
-                $response['message'] = 'Failed to delete expense record.';
-            }
+            $response['message']='Financial records cannot be deleted. Correct the record with an authorized edit.';
             break;
 
         case 'list_by_project':
