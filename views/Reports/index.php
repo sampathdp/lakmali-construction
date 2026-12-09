@@ -111,6 +111,24 @@ $hasFilter = fn($f) => $current && in_array($f, $current['filters'], true);
         .report-tabs { border-bottom: 1px solid var(--border-color); margin-bottom: 1rem; flex-wrap: wrap; }
         .report-tabs .nav-link { color: var(--text-muted); font-size: .875rem; font-weight: 500; border: none; border-bottom: 2px solid transparent; padding: .6rem 1rem; background: none; }
         .report-tabs .nav-link.active { color: var(--text-dark); border-bottom-color: var(--primary-color); font-weight: 600; }
+        .report-sheet { background: #fff; border: 1px solid var(--border-color); border-radius: 12px; box-shadow: var(--shadow-sm); overflow: hidden; }
+        .report-sheet-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color); }
+        .report-kicker { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--primary-color); }
+        .report-title { font-size: 1.25rem; font-weight: 700; color: var(--text-dark); margin: .15rem 0 .35rem; }
+        .report-meta { display: flex; flex-wrap: wrap; gap: .4rem; font-size: .78rem; color: var(--text-muted); }
+        .report-meta .chip { background: var(--bg-light); border: 1px solid var(--border-color); border-radius: 999px; padding: .15rem .6rem; }
+        .report-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--border-color); border-bottom: 1px solid var(--border-color); }
+        .report-kpis:empty { display: none; }
+        .report-kpis .kpi { background: #fff; padding: 1rem 1.5rem; }
+        .report-kpis .kpi-label { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+        .report-kpis .kpi-value { font-size: 1.15rem; font-weight: 700; color: var(--text-dark); font-variant-numeric: tabular-nums; margin-top: .2rem; }
+        .report-body { padding: .5rem 0; position: relative; }
+        .report-loading { padding: 2rem; text-align: center; color: var(--text-muted); }
+        .report-footnote { padding: .85rem 1.5rem; font-size: .75rem; color: var(--text-muted); background: var(--bg-light); border-top: 1px solid var(--border-color); }
+        #reportsTable td.num, #reportsTable th.num { text-align: right; font-variant-numeric: tabular-nums; }
+        #reportsTable tfoot th { background: #f1f5f9; border-top: 2px solid #cbd5e1; font-weight: 700; padding: .85rem 1rem; font-size: .85rem; color: var(--text-dark); }
+        .amt-neg { color: var(--danger-color); }
+        #exportButtons .btn { padding: .5rem 1rem; }
     </style>
     <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.3.6/css/buttons.bootstrap5.min.css">
 </head>
@@ -209,19 +227,38 @@ $hasFilter = fn($f) => $current && in_array($f, $current['filters'], true);
                             </div>
                         </div>
                     </div>
-                    <p class="text-muted small">Project profit uses recorded approved bills less defect deductions and recognized costs. Received payments are shown separately. Payroll and advance payments do not add project costs. CSV opens in Excel; Print can be saved as PDF.</p>
                     <div id="reportNotice" class="alert alert-info d-none"></div>
-                    <!-- Report Table Container -->
-                    <div class="card border-0 shadow-sm">
-                        <div class="card-body">
+
+                    <!-- Report -->
+                    <div class="report-sheet" id="reportSheet">
+                        <div class="report-sheet-header">
+                            <div>
+                                <div class="report-kicker"><?php echo htmlspecialchars($current['title']); ?></div>
+                                <h4 class="report-title" id="reportTitle"><?php echo htmlspecialchars($current['reports'][$activeReport]); ?></h4>
+                                <div class="report-meta" id="reportMeta"></div>
+                            </div>
+                            <div class="btn-group" id="exportButtons">
+                                <button type="button" class="btn btn-danger" data-export="pdf"><i class="fas fa-file-pdf me-1"></i> PDF</button>
+                                <button type="button" class="btn btn-outline-secondary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false"><span class="visually-hidden">More exports</span></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button class="dropdown-item" data-export="excel"><i class="fas fa-file-excel text-success me-2"></i>Excel</button></li>
+                                    <li><button class="dropdown-item" data-export="csv"><i class="fas fa-file-csv text-primary me-2"></i>CSV</button></li>
+                                    <li><button class="dropdown-item" data-export="print"><i class="fas fa-print text-secondary me-2"></i>Print</button></li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="report-kpis" id="reportKpis"></div>
+                        <div class="report-body">
+                            <div id="reportLoading" class="report-loading d-none"><div class="spinner-border spinner-border-sm me-2"></div>Loading report…</div>
                             <div class="table-responsive">
-                                <table id="reportsTable" class="table table-hover dt-responsive nowrap" style="width:100%">
+                                <table id="reportsTable" class="table table-hover nowrap" style="width:100%">
                                     <thead></thead>
                                     <tbody></tbody>
                                     <tfoot></tfoot>
                                 </table>
                             </div>
                         </div>
+                        <div class="report-footnote">Project profit uses recorded approved bills less defect deductions and recognized costs. Received payments are shown separately. Payroll and advance payments do not add project costs.</div>
                     </div>
                     <?php endif; ?>
 
@@ -236,7 +273,10 @@ $hasFilter = fn($f) => $current && in_array($f, $current['filters'], true);
     <script src="https://cdn.datatables.net/buttons/2.3.6/js/dataTables.buttons.min.js"></script>
     <script src="https://cdn.datatables.net/buttons/2.3.6/js/buttons.bootstrap5.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
     <script src="https://cdn.datatables.net/buttons/2.3.6/js/buttons.html5.min.js"></script>
+    <script>window.REPORT_COMPANY = <?php echo json_encode(APP_NAME); ?>;</script>
     <script src="https://cdn.datatables.net/buttons/2.3.6/js/buttons.print.min.js"></script>
     <script src="<?php echo ajax_asset('js/reports.js'); ?>"></script>
     <?php endif; ?>
