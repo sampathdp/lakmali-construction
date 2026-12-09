@@ -4,6 +4,49 @@ require_once '../../classes/Includes.php';
 
 
 requirePagePermission('View');
+
+$reportSections = [
+    'projects' => [
+        'title' => 'Project Reports', 'icon' => 'fa-hard-hat', 'color' => '#0891b2',
+        'desc' => 'Profit/loss, budget use, cost breakdown and project receipts.',
+        'filters' => ['project'],
+        'reports' => ['pnl' => 'Profit / loss', 'project_budget' => 'Budget utilization', 'project_cost_breakdown' => 'Cost breakdown', 'project_expense' => 'All project costs', 'project_income' => 'Project receipts'],
+    ],
+    'suppliers' => [
+        'title' => 'Supplier Reports', 'icon' => 'fa-truck', 'color' => '#d97706',
+        'desc' => 'Ledgers, outstanding invoices, purchases, payments and cheques.',
+        'filters' => ['project', 'supplier'],
+        'reports' => ['supplier_ledger' => 'Supplier ledger', 'supplier_outstanding' => 'Outstanding', 'purchase' => 'Purchase history', 'supplier_payments' => 'Payments', 'outgoing_cheques' => 'Outgoing cheques'],
+    ],
+    'employees' => [
+        'title' => 'Employee Reports', 'icon' => 'fa-users', 'color' => '#7c3aed',
+        'desc' => 'Attendance, labour costs, monthly payroll and advances.',
+        'filters' => ['project', 'employee'],
+        'reports' => ['attendance' => 'Attendance', 'labour' => 'Labour costs', 'salary' => 'Monthly payroll', 'employee_advances' => 'Advances'],
+    ],
+    'subcontractors' => [
+        'title' => 'Subcontractor Reports', 'icon' => 'fa-people-carry', 'color' => '#db2777',
+        'desc' => 'Ledgers, advances, payments, bills and outstanding balances.',
+        'filters' => ['project', 'subcontractor'],
+        'reports' => ['subcontractor_ledger' => 'Ledger', 'subcontractor_advances' => 'Advance history', 'subcontractor_payments' => 'Payment history', 'subcontractor_bills' => 'Bill summaries', 'subcontractor_outstanding' => 'Outstanding'],
+    ],
+    'financial' => [
+        'title' => 'Financial Reports', 'icon' => 'fa-coins', 'color' => '#059669',
+        'desc' => 'Receipts, other expenses, cheques, retention and summaries.',
+        'filters' => ['project', 'date_basis'],
+        'reports' => ['overall_summary' => 'Overall summary', 'monthly' => 'Monthly income & costs', 'income' => 'Realized receipts', 'expense' => 'Other expenses', 'incoming_cheques' => 'Incoming cheques', 'retention' => 'Retention'],
+    ],
+];
+
+$section = $_GET['section'] ?? '';
+if (!isset($reportSections[$section])) $section = '';
+$current = $section ? $reportSections[$section] : null;
+$activeReport = '';
+if ($current) {
+    $activeReport = $_GET['report'] ?? '';
+    if (!isset($current['reports'][$activeReport])) $activeReport = array_key_first($current['reports']);
+}
+$hasFilter = fn($f) => $current && in_array($f, $current['filters'], true);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -56,6 +99,18 @@ requirePagePermission('View');
         .form-label { font-size: 0.8125rem; font-weight: 600; color: var(--text-dark); margin-bottom: 0.5rem; }
         .form-control, .form-select { font-size: 0.875rem; border-color: var(--border-color); border-radius: 8px; padding: 0.625rem 0.875rem; }
         .form-control:focus, .form-select:focus { border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15); }
+        .section-card { display: block; background: #fff; border: 1px solid var(--border-color); border-radius: 12px; padding: 1.5rem; height: 100%; color: var(--text-dark); text-decoration: none; transition: transform .15s, box-shadow .15s; }
+        .section-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgb(0 0 0 / 0.08); color: var(--text-dark); }
+        .section-card .icon { width: 48px; height: 48px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 1.25rem; margin-bottom: 1rem; }
+        .section-card h5 { font-weight: 700; font-size: 1.05rem; margin-bottom: .35rem; }
+        .section-card p { color: var(--text-muted); font-size: .85rem; margin-bottom: .75rem; }
+        .section-card .count { font-size: .75rem; font-weight: 600; color: var(--secondary-color); }
+        .section-nav { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+        .section-nav a { padding: .45rem .9rem; border-radius: 8px; border: 1px solid var(--border-color); background: #fff; color: var(--text-dark); font-size: .85rem; font-weight: 500; text-decoration: none; }
+        .section-nav a.active { background: #0f172a; border-color: #0f172a; color: #fff; }
+        .report-tabs { border-bottom: 1px solid var(--border-color); margin-bottom: 1rem; flex-wrap: wrap; }
+        .report-tabs .nav-link { color: var(--text-muted); font-size: .875rem; font-weight: 500; border: none; border-bottom: 2px solid transparent; padding: .6rem 1rem; background: none; }
+        .report-tabs .nav-link.active { color: var(--text-dark); border-bottom-color: var(--primary-color); font-weight: 600; }
     </style>
     <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.3.6/css/buttons.bootstrap5.min.css">
 </head>
@@ -70,35 +125,74 @@ requirePagePermission('View');
                 <div class="container-fluid p-0">
                     <!-- Page Header -->
                     <div class="page-header">
-                        <div class="d-flex justify-content-between align-items-end w-100">
+                        <div class="d-flex justify-content-between align-items-end w-100 flex-wrap gap-2">
                             <div class="title-section">
-                                <h1><i class="fas fa-chart-line me-2"></i>Financial Reports</h1>
-                                <p class="text-white-50 mb-0 mt-1">Exportable reports for incomes, expenses, salaries, and profit & loss.</p>
+                                <?php if ($current): ?>
+                                    <h1><i class="fas <?php echo $current['icon']; ?> me-2"></i><?php echo htmlspecialchars($current['title']); ?></h1>
+                                    <p class="text-white-50 mb-0 mt-1"><?php echo htmlspecialchars($current['desc']); ?></p>
+                                <?php else: ?>
+                                    <h1><i class="fas fa-chart-line me-2"></i>Reports</h1>
+                                    <p class="text-white-50 mb-0 mt-1">Choose a report group.</p>
+                                <?php endif; ?>
                             </div>
+                            <?php if ($current): ?>
+                                <a href="index.php" class="btn btn-sm btn-light"><i class="fas fa-th-large me-1"></i> All report groups</a>
+                            <?php endif; ?>
                         </div>
                     </div>
+
+                    <?php if (!$current): ?>
+                    <!-- Report groups -->
+                    <div class="row g-3">
+                        <?php foreach ($reportSections as $key => $s): ?>
+                        <div class="col-sm-6 col-xl-4">
+                            <a class="section-card" href="index.php?section=<?php echo $key; ?>">
+                                <span class="icon" style="background: <?php echo $s['color']; ?>"><i class="fas <?php echo $s['icon']; ?>"></i></span>
+                                <h5><?php echo htmlspecialchars($s['title']); ?></h5>
+                                <p><?php echo htmlspecialchars($s['desc']); ?></p>
+                                <span class="count"><?php echo count($s['reports']); ?> reports <i class="fas fa-arrow-right ms-1"></i></span>
+                            </a>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php else: ?>
+                    <!-- Group navigation -->
+                    <div class="section-nav">
+                        <?php foreach ($reportSections as $key => $s): ?>
+                            <a href="index.php?section=<?php echo $key; ?>" class="<?php echo $key === $section ? 'active' : ''; ?>"><i class="fas <?php echo $s['icon']; ?> me-1"></i><?php echo htmlspecialchars(str_replace(' Reports', '', $s['title'])); ?></a>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <!-- Reports in this group -->
+                    <ul class="nav report-tabs" id="reportTabs" data-section="<?php echo $section; ?>">
+                        <?php foreach ($current['reports'] as $key => $label): ?>
+                            <li class="nav-item"><button type="button" class="nav-link <?php echo $key === $activeReport ? 'active' : ''; ?>" data-report="<?php echo $key; ?>"><?php echo htmlspecialchars($label); ?></button></li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <input type="hidden" id="report_type" value="<?php echo $activeReport; ?>">
 
                     <!-- Filters -->
                     <div class="card border-0 shadow-sm mb-4">
                         <div class="card-body bg-light rounded">
                             <div class="row g-3 align-items-end">
-                                <div class="col-md-3">
-                                    <label class="form-label">Report Type</label>
-                                    <select class="form-select fw-bold" id="report_type">
-                                        <optgroup label="Projects"><option value="pnl">Project profit/loss</option><option value="project_budget">Budget utilization</option><option value="project_cost_breakdown">Cost breakdown</option><option value="project_expense">All project costs</option><option value="project_income">Project receipts</option></optgroup>
-                                        <optgroup label="Suppliers"><option value="supplier_ledger">Supplier ledger</option><option value="supplier_outstanding">Supplier outstanding</option><option value="purchase">Purchase history</option><option value="supplier_payments">Supplier payments</option><option value="outgoing_cheques">Outgoing cheques</option></optgroup>
-                                        <optgroup label="Employees"><option value="attendance">Attendance</option><option value="labour">Labour costs</option><option value="salary">Monthly payroll</option><option value="employee_advances">Employee advances</option></optgroup>
-                                        <optgroup label="Subcontractors"><option value="subcontractor_ledger">Subcontractor ledger</option><option value="subcontractor_advances">Advance history</option><option value="subcontractor_payments">Payment history</option><option value="subcontractor_bills">Bill summaries</option><option value="subcontractor_outstanding">Outstanding balances</option></optgroup>
-                                        <optgroup label="Financial"><option value="income">Realized receipts</option><option value="expense">Other expenses</option><option value="incoming_cheques">Incoming cheques</option><option value="retention">Retention</option><option value="monthly">Monthly income and costs</option><option value="overall_summary">Overall summary</option></optgroup>
-                                    </select>
-                                </div>
+                                <?php if ($hasFilter('project')): ?>
                                 <div class="col-md-3">
                                     <label class="form-label">Project</label>
-                                    <select class="form-select" id="filter_project">
-                                        <option value="">All Projects</option>
-                                        <!-- Populated via JS -->
-                                    </select>
+                                    <select class="form-select" id="filter_project"><option value="">All Projects</option></select>
                                 </div>
+                                <?php endif; ?>
+                                <?php if ($hasFilter('supplier')): ?>
+                                <div class="col-md-3"><label class="form-label">Supplier</label><select id="filter_supplier" class="form-select"><option value="">All suppliers</option></select></div>
+                                <?php endif; ?>
+                                <?php if ($hasFilter('subcontractor')): ?>
+                                <div class="col-md-3"><label class="form-label">Subcontractor</label><select id="filter_subcontractor" class="form-select"><option value="">All subcontractors</option></select></div>
+                                <?php endif; ?>
+                                <?php if ($hasFilter('employee')): ?>
+                                <div class="col-md-3"><label class="form-label">Employee</label><select id="filter_employee" class="form-select"><option value="">All employees</option></select></div>
+                                <?php endif; ?>
+                                <?php if ($hasFilter('date_basis')): ?>
+                                <div class="col-md-2"><label class="form-label">Cheque date basis</label><select id="filter_date_basis" class="form-select"><option value="received">Received date</option><option value="realized">Realized date</option></select></div>
+                                <?php endif; ?>
                                 <div class="col-md-2">
                                     <label class="form-label">Start Date</label>
                                     <input type="date" class="form-control" id="filter_start_date">
@@ -112,27 +206,24 @@ requirePagePermission('View');
                                         <i class="fas fa-sync me-1"></i> Generate
                                     </button>
                                 </div>
-                                <div class="col-md-3"><label class="form-label">Supplier</label><select id="filter_supplier" class="form-select"><option value="">All suppliers</option></select></div><div class="col-md-3"><label class="form-label">Subcontractor</label><select id="filter_subcontractor" class="form-select"><option value="">All subcontractors</option></select></div><div class="col-md-3"><label class="form-label">Employee</label><select id="filter_employee" class="form-select"><option value="">All employees</option></select></div><div class="col-md-3"><label class="form-label">Cheque date basis</label><select id="filter_date_basis" class="form-select"><option value="received">Received date</option><option value="realized">Realized date</option></select></div>
                             </div>
                         </div>
                     </div>
                     <p class="text-muted small">Project profit uses recorded approved bills less defect deductions and recognized costs. Received payments are shown separately. Payroll and advance payments do not add project costs. CSV opens in Excel; Print can be saved as PDF.</p>
+                    <div id="reportNotice" class="alert alert-info d-none"></div>
                     <!-- Report Table Container -->
                     <div class="card border-0 shadow-sm">
                         <div class="card-body">
                             <div class="table-responsive">
                                 <table id="reportsTable" class="table table-hover dt-responsive nowrap" style="width:100%">
-                                    <thead>
-                                        <!-- Dynamic headers -->
-                                    </thead>
+                                    <thead></thead>
                                     <tbody></tbody>
-                                    <tfoot>
-                                        <!-- Dynamic footer for totals -->
-                                    </tfoot>
+                                    <tfoot></tfoot>
                                 </table>
                             </div>
                         </div>
                     </div>
+                    <?php endif; ?>
 
                 </div>
             </div>
@@ -141,11 +232,13 @@ requirePagePermission('View');
     </div>
 
     <?php include '../../includes/main-js.php'; ?>
+    <?php if ($current): ?>
     <script src="https://cdn.datatables.net/buttons/2.3.6/js/dataTables.buttons.min.js"></script>
     <script src="https://cdn.datatables.net/buttons/2.3.6/js/buttons.bootstrap5.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <script src="https://cdn.datatables.net/buttons/2.3.6/js/buttons.html5.min.js"></script>
     <script src="https://cdn.datatables.net/buttons/2.3.6/js/buttons.print.min.js"></script>
     <script src="<?php echo ajax_asset('js/reports.js'); ?>"></script>
+    <?php endif; ?>
 </body>
 </html>
