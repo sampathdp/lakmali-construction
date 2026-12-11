@@ -120,9 +120,16 @@ class SubcontractorFinance
             else $payments+=(float)$r['credit'];
             $output[]=$r;
         }
+        $names=[];foreach ($this->pdo->query('SELECT id,name FROM projects WHERE company_id='.$this->company)->fetchAll(PDO::FETCH_ASSOC) as $p) $names[$p['id']]=$p['name'];
         $balance=$opening;
-        foreach ($output as &$r) {$balance+=(float)$r['debit']-(float)$r['credit'];$r['balance']=$balance;}
+        foreach ($output as &$r) {$balance+=(float)$r['debit']-(float)$r['credit'];$r['balance']=$balance;$r['project_name']=$names[$r['project_id']]??'';}
         return ['opening_balance'=>$opening,'bills'=>$bills,'advances'=>$advances,'payments'=>$payments,'outstanding'=>$balance,'rows'=>$output];
+    }
+    // Every subcontractor with totals across all projects, for the Subcontractors page.
+    public function summary()
+    {
+        $q=$this->pdo->prepare("SELECT s.id,s.name,s.phone,s.address,s.notes,s.status,COALESCE(b.projects,0) projects,COALESCE(b.total,0) sub_orders,COALESCE(p.advances,0) advances,COALESCE(p.payments,0) payments,COALESCE(b.total,0)-COALESCE(p.advances,0)-COALESCE(p.payments,0) outstanding FROM subcontractors s LEFT JOIN (SELECT subcontractor_id,COUNT(DISTINCT project_id) projects,SUM(amount) total FROM subcontractor_bills WHERE company_id=? AND status='approved' GROUP BY subcontractor_id) b ON b.subcontractor_id=s.id LEFT JOIN (SELECT subcontractor_id,SUM(CASE WHEN payment_type='advance' THEN amount ELSE 0 END) advances,SUM(CASE WHEN payment_type='payment' THEN amount ELSE 0 END) payments FROM subcontractor_payments WHERE company_id=? GROUP BY subcontractor_id) p ON p.subcontractor_id=s.id WHERE s.company_id=? ORDER BY s.status,s.name");
+        $q->execute([$this->company,$this->company,$this->company]);return $q->fetchAll(PDO::FETCH_ASSOC);
     }
     public function overview($project,$from='',$to='')
     {

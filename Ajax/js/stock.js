@@ -1,4 +1,4 @@
-// Stock & Machines page. Site 0 = Main Store, other ids = projects.
+// Stock page. Site 0 = Main Store, other ids = projects.
 $(function () {
   const endpoint = '../../Ajax/php/stock.php';
   const can = window.STOCK_CAN || {};
@@ -11,7 +11,7 @@ $(function () {
     .done(r => (r.status === 'success' ? done(r) : toast('error', r.message)))
     .fail(x => toast('error', x.responseJSON?.message || 'Could not save'));
 
-  let sites = [], items = [], balances = {}, machines = [], moveKey = makeKey();
+  let sites = [], items = [], balances = {}, moveKey = makeKey();
   const siteName = id => sites.find(s => s.id === Number(id))?.name ?? (id === null ? '-' : `#${id}`);
   const qtyAt = (itemId, site) => balances[itemId]?.[site] || 0;
 
@@ -58,17 +58,6 @@ $(function () {
     $('#stockGrid tbody').html(rows.join('') || `<tr><td colspan="${cols.length + 4}" class="text-muted">No items yet. Add an item, then use Stock in.</td></tr>`);
   }
 
-  function loadMachines() {
-    $.getJSON(endpoint, { action: 'machines' }, r => {
-      if (r.status !== 'success') return toast('error', r.message);
-      machines = r.data;
-      $('#machineRows').html(machines.map(m => `<tr><td class="fw-semibold">${esc(m.code)}</td><td>${esc(m.name)}</td><td>${esc(siteName(m.site))}</td>
-        <td>${m.status === 'working' ? '<span class="badge bg-success">Working</span>' : '<span class="badge bg-danger">Under repair</span>'}</td>
-        <td class="text-end">${can.edit ? `<button class="btn btn-sm btn-outline-primary move-machine" data-id="${m.id}">Move</button> <button class="btn btn-sm btn-link edit-machine" data-id="${m.id}">Edit</button>` : ''}</td></tr>`).join('')
-        || '<tr><td colspan="5" class="text-muted">No machines yet.</td></tr>');
-    });
-  }
-
   const typeLabel = { in: '<span class="badge bg-success">In</span>', transfer: '<span class="badge bg-primary">Transfer</span>', use: '<span class="badge bg-warning text-dark">Used</span>' };
   function loadHistory() {
     $.getJSON(endpoint, { action: 'history', site: $('#historySite').val(), item_id: $('#historyItem').val() }, r => {
@@ -80,7 +69,7 @@ $(function () {
     });
   }
 
-  function refreshAll() { loadOverview().then(() => { loadMachines(); loadHistory(); }); }
+  function refreshAll() { loadOverview().then(loadHistory); }
 
   // Stock movement modal
   const moveTitles = { in: 'Stock in', transfer: 'Transfer stock', use: 'Use / damage' };
@@ -116,33 +105,6 @@ $(function () {
   $('#itemForm').on('submit', function (e) {
     e.preventDefault();
     post($(this).serialize() + '&action=save_item', r => { bootstrap.Modal.getInstance('#itemModal').hide(); toast('success', r.message); loadOverview(); });
-  });
-
-  // Machines
-  $('#addMachineBtn').on('click', () => { const f = $('#machineForm')[0]; f.reset(); f.id.value = ''; $('#machineSiteWrap').show(); bootstrap.Modal.getOrCreateInstance('#machineModal').show(); });
-  $('#machineRows').on('click', '.edit-machine', function () {
-    const m = machines.find(x => x.id == $(this).data('id')), f = $('#machineForm')[0];
-    f.id.value = m.id; f.code.value = m.code; f.name.value = m.name; f.status.value = m.status;
-    $('#machineSiteWrap').hide(); // location changes only through Move, so history stays complete
-    bootstrap.Modal.getOrCreateInstance('#machineModal').show();
-  });
-  $('#machineForm').on('submit', function (e) {
-    e.preventDefault();
-    post($(this).serialize() + '&action=save_machine', r => { bootstrap.Modal.getInstance('#machineModal').hide(); toast('success', r.message); loadMachines(); });
-  });
-  $('#machineRows').on('click', '.move-machine', function () {
-    const m = machines.find(x => x.id == $(this).data('id')), f = $('#machineMoveForm')[0];
-    f.reset(); f.machine_id.value = m.id; f.move_date.value = today();
-    $('#machineMoveName').text(`${m.code} (now at ${siteName(m.site)})`);
-    $('#machineMoveHistory').html('<li class="text-muted">Loading…</li>');
-    $.getJSON(endpoint, { action: 'machine_history', id: m.id }, r => {
-      $('#machineMoveHistory').html((r.data || []).map(h => `<li>${esc(h.move_date)}: ${esc(siteName(h.from_site))} → ${esc(siteName(h.to_site))}${h.notes ? ' · ' + esc(h.notes) : ''}</li>`).join('') || '<li class="text-muted">No moves yet.</li>');
-    });
-    bootstrap.Modal.getOrCreateInstance('#machineMoveModal').show();
-  });
-  $('#machineMoveForm').on('submit', function (e) {
-    e.preventDefault();
-    post($(this).serialize() + '&action=move_machine', r => { bootstrap.Modal.getInstance('#machineMoveModal').hide(); toast('success', r.message); loadMachines(); });
   });
 
   $('#stockSearch').on('input', renderGrid);

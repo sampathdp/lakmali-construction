@@ -11,7 +11,7 @@ $canEdit = hasPagePermission('Edit');
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Stock & Machines - <?php echo APP_NAME; ?></title>
+    <title>Stock - <?php echo APP_NAME; ?></title>
     <?php include '../../includes/main-css.php'; ?>
     <style>
         body { background-color: #f8fafc; font-family: 'Inter', sans-serif; }
@@ -40,8 +40,8 @@ $canEdit = hasPagePermission('Edit');
                 <div class="container-fluid p-0">
                     <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                         <div>
-                            <h1 class="h3 fw-bold mb-0 text-white"><i class="fas fa-boxes me-2"></i>Stock & Machines</h1>
-                            <p class="text-white-50 mb-0 mt-1">What is available at the Main Store and every site</p>
+                            <h1 class="h3 fw-bold mb-0 text-white"><i class="fas fa-boxes me-2"></i>Stock</h1>
+                            <p class="text-white-50 mb-0 mt-1">Materials and tools available at the Main Store and every site</p>
                         </div>
                         <?php if ($canCreate): ?>
                         <div class="d-flex gap-2 flex-wrap">
@@ -54,7 +54,6 @@ $canEdit = hasPagePermission('Edit');
 
                     <ul class="nav nav-tabs mb-3" role="tablist">
                         <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabStock" type="button">Stock</button></li>
-                        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabMachines" type="button">Machines</button></li>
                         <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabHistory" type="button">History</button></li>
                     </ul>
 
@@ -72,15 +71,6 @@ $canEdit = hasPagePermission('Edit');
                             </div>
                         </div>
 
-                        <div class="tab-pane fade" id="tabMachines">
-                            <div class="data-card">
-                                <div class="data-card-header">
-                                    <h5>Machines</h5>
-                                    <?php if ($canCreate): ?><button class="btn btn-sm btn-outline-primary" id="addMachineBtn"><i class="fas fa-plus me-1"></i>Machine</button><?php endif; ?>
-                                </div>
-                                <div class="table-responsive"><table class="table table-hover"><thead><tr><th>Code</th><th>Name</th><th>Now at</th><th>Status</th><th class="text-end">Actions</th></tr></thead><tbody id="machineRows"></tbody></table></div>
-                            </div>
-                        </div>
 
                         <div class="tab-pane fade" id="tabHistory">
                             <div class="data-card">
@@ -140,48 +130,7 @@ $canEdit = hasPagePermission('Edit');
         </div></div>
     </div>
 
-    <!-- Machine -->
-    <div class="modal fade" id="machineModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-            <form id="machineForm">
-                <div class="modal-header"><h5 class="modal-title">Machine</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                <div class="modal-body">
-                    <input type="hidden" name="id">
-                    <div class="row g-2 mb-3">
-                        <div class="col-4"><label class="form-label">Code *</label><input name="code" maxlength="50" class="form-control" required placeholder="MX-01"></div>
-                        <div class="col-8"><label class="form-label">Name *</label><input name="name" maxlength="150" class="form-control" required placeholder="Concrete mixer"></div>
-                    </div>
-                    <div class="row g-2">
-                        <div class="col" id="machineSiteWrap"><label class="form-label">Now at *</label><select name="site" class="form-select site-select"></select></div>
-                        <div class="col"><label class="form-label">Status</label><select name="status" class="form-select"><option value="working">Working</option><option value="repair">Under repair</option></select></div>
-                    </div>
-                </div>
-                <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Save machine</button></div>
-            </form>
-        </div></div>
-    </div>
-
-    <!-- Machine move -->
-    <div class="modal fade" id="machineMoveModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-            <form id="machineMoveForm">
-                <div class="modal-header"><h5 class="modal-title">Move <span id="machineMoveName"></span></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                <div class="modal-body">
-                    <input type="hidden" name="machine_id">
-                    <div class="row g-2 mb-3">
-                        <div class="col"><label class="form-label">To *</label><select name="to_site" class="form-select site-select" required></select></div>
-                        <div class="col"><label class="form-label">Date *</label><input type="date" name="move_date" class="form-control" required></div>
-                    </div>
-                    <div class="mb-3"><label class="form-label">Notes</label><input name="notes" maxlength="255" class="form-control" placeholder="Optional"></div>
-                    <h6 class="fw-semibold small text-muted">Past moves</h6>
-                    <ul class="list-unstyled small mb-0" id="machineMoveHistory"></ul>
-                </div>
-                <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Move</button></div>
-            </form>
-        </div></div>
-    </div>
-
-    <script>window.STOCK_CAN = { create: <?php echo $canCreate ? 'true' : 'false'; ?>, edit: <?php echo $canEdit ? 'true' : 'false'; ?> };</script>
+window.STOCK_CAN = { create: <?php echo $canCreate ? 'true' : 'false'; ?>, edit: <?php echo $canEdit ? 'true' : 'false'; ?> };</script>
     <?php include '../../includes/main-js.php'; ?>
     <script src="<?php echo ajax_asset('js/stock.js'); ?>"></script>
 </body>

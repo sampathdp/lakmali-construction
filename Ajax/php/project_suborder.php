@@ -9,6 +9,9 @@ try {
     if ($action==='get') {
         requirePagePermission('View');
         echo json_encode(['status'=>'success','data'=>$service->project((int)($_GET['project_id']??0))]);
+    } elseif ($action==='summary') {
+        requirePagePermission('View');
+        echo json_encode(['status'=>'success','data'=>$service->summary()]);
     } elseif ($action==='contractors') {
         requirePagePermission('View');
         echo json_encode(['status'=>'success','data'=>$service->listContractors()]);

@@ -15,6 +15,8 @@ try {
             requirePagePermission('View');
             $site=($_GET['site']??'')===''?null:(int)$_GET['site'];
             $data=$stock->history($site,(int)($_GET['item_id']??0));break;
+        case 'sites':
+            requirePagePermission('View');$data=$stock->sites();break;
         case 'machines':
             requirePagePermission('View');$data=$stock->machines();break;
         case 'machine_history':
