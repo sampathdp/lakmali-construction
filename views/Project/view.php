@@ -469,22 +469,22 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label for="expense_amount" class="form-label">Amount (Rs.) <span class="text-danger">*</span></label>
-                                <input type="number" step="0.01" min="0.01" class="form-control fw-bold text-danger" id="expense_amount" required placeholder="0.00">
+                                <input type="number" step="0.01" min="0.01" class="form-control fw-bold text-danger" id="expense_amount" name="amount" required placeholder="0.00">
                             </div>
                             <div class="col-md-6">
                                 <label for="expense_date" class="form-label">Expense Date <span class="text-danger">*</span></label>
-                                <input type="date" class="form-control" id="expense_date" required>
+                                <input type="date" class="form-control" id="expense_date" name="expense_date" required>
                             </div>
                             <div class="col-md-12">
                                 <label for="expense_category_id" class="form-label">Category <span class="text-danger">*</span></label>
-                                <select class="form-select" id="expense_category_id" required>
+                                <select class="form-select" id="expense_category_id" name="category_id" required>
                                     <option value="">Select Category</option>
                                     <!-- Populated via JS -->
                                 </select>
                             </div>
                             <div class="col-md-12">
                                 <label for="expense_description" class="form-label">Description</label>
-                                <textarea class="form-control" id="expense_description" rows="2" placeholder="What was this expense for?"></textarea>
+                                <textarea class="form-control" id="expense_description" name="description" rows="2" placeholder="What was this expense for?"></textarea>
                             </div>
                             <div class="col-md-12">
                                 <label for="expense_attachment" class="form-label">Attachment / Bill</label>
