@@ -223,8 +223,7 @@ class UserPermission
     public function getAllPermissionsForSelect()
     {
         $query = "SELECT id, permission_name 
-                  FROM permissions 
-                  WHERE is_active = 1
+                  FROM permissions
                   ORDER BY permission_name";
 
         $result = $this->db->prepareSelect($query);

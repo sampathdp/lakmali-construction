@@ -96,8 +96,7 @@ try {
                         'manager_id' => $branch->manager_id,
                         'is_main' => $branch->is_main,
                         'is_active' => $branch->is_active,
-                        'user_count' => $branch->getUserCount(),
-                        'employee_count' => $branch->getEmployeeCount()
+                        'user_count' => $branch->getUserCount()
                     ]
                 ];
             } else {

@@ -210,23 +210,6 @@ class Branch
     }
 
     /**
-     * Get employee count for this branch.
-     */
-    public function getEmployeeCount()
-    {
-        if (!$this->id) {
-            return 0;
-        }
-        $query = "SELECT COUNT(*) as count FROM employees WHERE branch_id = ?";
-        $stmt = $this->db->prepareSelect($query, [$this->id]);
-        if ($stmt) {
-            $row = $stmt->fetch();
-            return $row['count'] ?? 0;
-        }
-        return 0;
-    }
-
-    /**
      * Check if branch code exists in company (exclude current ID).
      */
     private function checkCodeExists($companyId, $code, $excludeId = null)

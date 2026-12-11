@@ -46,7 +46,7 @@ $(document).ready(function () {
       {
         data: null,
         render: function (data, type, row) {
-          return `${row.user_count || 0} users, ${row.employee_count || 0} employees`;
+          return `${row.user_count || 0} users`;
         },
       },
       {
