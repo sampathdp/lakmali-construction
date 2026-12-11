@@ -218,7 +218,7 @@ $(document).ready(function () {
   $(document).on("click", ".invoice-detail", function () {
     $.get("../../Ajax/php/material_purchase.php", {action:"get",id:$(this).data("id")}, function (r) {
       if (r.status !== "success") return;
-      const rows = (r.data.items || []).map(i => `${escHtml(i.description)}: ${i.quantity} ${escHtml(i.unit)} ? Rs. ${i.unit_price}`).join("<br>");
+      const rows = (r.data.items || []).map(i => `${escHtml(i.description)}: ${i.quantity} ${escHtml(i.unit)} × Rs. ${i.unit_price}`).join("<br>");
       const link = r.data.invoice_file ? `<p><button class="btn btn-link download-invoice" data-id="${r.data.id}">Download invoice</button></p>` : "";
       Swal.fire({title:escHtml(r.data.invoice_number || "Legacy purchase"),html:(rows || escHtml(r.data.material_name)) + link});
     });
