@@ -64,14 +64,6 @@ class SubcontractorFinance
         $q=$this->pdo->prepare('INSERT INTO subcontractors (company_id,name,phone,address,notes) VALUES (?,?,?,?,?)');
         $q->execute([$this->company,$name,$phone,trim((string)($input['address']??'')),trim((string)($input['notes']??''))]);return (int)$this->pdo->lastInsertId();
     }
-    public function assignment($input)
-    {
-        $p=(int)($input['project_id']??0);$c=(int)($input['subcontractor_id']??0);$this->validatePair($p,$c);
-        $amount=($input['contract_amount']??'')===''?null:$this->amount($input['contract_amount']);
-        $status=$input['status']??'active';if (!in_array($status,['active','completed','cancelled'],true)) throw new InvalidArgumentException('Invalid status.');
-        $q=$this->pdo->prepare('INSERT INTO subcontractor_assignments (company_id,project_id,subcontractor_id,work_description,contract_amount,status) VALUES (?,?,?,?,?,?) ON DUPLICATE KEY UPDATE work_description=VALUES(work_description),contract_amount=VALUES(contract_amount),status=VALUES(status)');
-        $q->execute([$this->company,$p,$c,trim((string)($input['work_description']??'')),$amount,$status]);
-    }
     // Records the project cost and the matching approved subcontractor bill in one step.
     public function cost($input,$file=null)
     {
@@ -97,21 +89,6 @@ class SubcontractorFinance
             throw $e;
         }
     }
-    public function bill($input,$file)
-    {
-        $p=(int)($input['project_id']??0);$c=(int)($input['subcontractor_id']??0);$this->validatePair($p,$c);
-        $reference=trim((string)($input['reference_number']??''));
-        if ($reference==='' || strlen($reference)>100) throw new InvalidArgumentException('Bill reference required.');
-        $from=$this->validDate($input['period_start']??'');$to=$this->validDate($input['period_end']??'');
-        if ($to<$from) throw new InvalidArgumentException('Billing period is reversed.');
-        $date=$this->validDate($input['bill_date']??'');$amount=$this->amount($input['amount']??0);$key=$this->key($input['request_key']??'');
-        $attachment=$this->storeAttachment($file);
-        try {
-            $q=$this->pdo->prepare('INSERT INTO subcontractor_bills (company_id,project_id,subcontractor_id,reference_number,period_start,period_end,bill_date,amount,remarks,attachment,status,request_key) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)');
-            $q->execute([$this->company,$p,$c,$reference,$from,$to,$date,$amount,trim((string)($input['remarks']??'')),$attachment,'approved',$key]);
-            return (int)$this->pdo->lastInsertId();
-        } catch (Throwable $e) { if ($attachment) @unlink(BASE_PATH.'/uploads/subcontractors/'.$attachment); throw $e; }
-    }
     public function payment($input,$file)
     {
         $p=(int)($input['project_id']??0);$c=(int)($input['subcontractor_id']??0);$this->validatePair($p,$c);
@@ -132,9 +109,6 @@ class SubcontractorFinance
         if ($from) $this->validDate($from);if ($to) $this->validDate($to);
         $where='company_id=? AND subcontractor_id=?';$params=[$this->company,$contractor];
         if ($project) {$where.=' AND project_id=?';$params[]=$project;}
-        $a=$this->row("SELECT COALESCE(SUM(contract_amount),0) total FROM subcontractor_assignments WHERE $where",$params);
-        $cost=$this->row("SELECT COALESCE(SUM(amount),0) total FROM project_sub_orders WHERE $where",$params);
-        $allBills=$this->row("SELECT COALESCE(SUM(amount),0) total FROM subcontractor_bills WHERE $where AND status='approved'",$params);
         $q=$this->pdo->prepare("SELECT id,project_id,bill_date date,'bill' type,reference_number reference,amount debit,0 credit,attachment,remarks FROM subcontractor_bills WHERE $where AND status='approved' UNION ALL SELECT id,project_id,payment_date,payment_type,reference_number,0,amount,attachment,remarks FROM subcontractor_payments WHERE $where ORDER BY date,id");
         $q->execute(array_merge($params,$params));$rows=$q->fetchAll(PDO::FETCH_ASSOC);$opening=0;$output=[];$bills=0;$advances=0;$payments=0;
         foreach($rows as $r) {
@@ -148,13 +122,13 @@ class SubcontractorFinance
         }
         $balance=$opening;
         foreach ($output as &$r) {$balance+=(float)$r['debit']-(float)$r['credit'];$r['balance']=$balance;}
-        return ['contract_value'=>(float)$a['total'],'recognized_cost'=>(float)$cost['total'],'unbilled_cost'=>(float)$cost['total']-(float)$allBills['total'],'opening_balance'=>$opening,'bills'=>$bills,'advances'=>$advances,'payments'=>$payments,'outstanding'=>$balance,'rows'=>$output];
+        return ['opening_balance'=>$opening,'bills'=>$bills,'advances'=>$advances,'payments'=>$payments,'outstanding'=>$balance,'rows'=>$output];
     }
     public function overview($project,$from='',$to='')
     {
         if (!$this->row('SELECT id FROM projects WHERE id=? AND company_id=?',[$project,$this->company])) throw new InvalidArgumentException('Project not found.');
-        $q=$this->pdo->prepare('SELECT DISTINCT s.id,s.name FROM subcontractors s JOIN (SELECT subcontractor_id FROM project_sub_orders WHERE company_id=? AND project_id=? UNION SELECT subcontractor_id FROM subcontractor_payments WHERE company_id=? AND project_id=? UNION SELECT subcontractor_id FROM subcontractor_bills WHERE company_id=? AND project_id=? UNION SELECT subcontractor_id FROM subcontractor_assignments WHERE company_id=? AND project_id=?) x ON x.subcontractor_id=s.id WHERE s.company_id=? ORDER BY s.name');
-        $q->execute([$this->company,$project,$this->company,$project,$this->company,$project,$this->company,$project,$this->company]);
+        $q=$this->pdo->prepare('SELECT DISTINCT s.id,s.name FROM subcontractors s JOIN (SELECT subcontractor_id FROM project_sub_orders WHERE company_id=? AND project_id=? UNION SELECT subcontractor_id FROM subcontractor_payments WHERE company_id=? AND project_id=? UNION SELECT subcontractor_id FROM subcontractor_bills WHERE company_id=? AND project_id=?) x ON x.subcontractor_id=s.id WHERE s.company_id=? ORDER BY s.name');
+        $q->execute([$this->company,$project,$this->company,$project,$this->company,$project,$this->company]);
         $rows=[];foreach($q->fetchAll(PDO::FETCH_ASSOC) as $c) {$c['ledger']=$this->ledger((int)$c['id'],$project,$from,$to);$rows[]=$c;}return $rows;
     }
     public function project($project)

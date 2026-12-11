@@ -28,7 +28,7 @@ $reportSections = [
         'title' => 'Subcontractor Reports', 'icon' => 'fa-people-carry', 'color' => '#db2777',
         'desc' => 'Ledgers, advances, payments, bills and outstanding balances.',
         'filters' => ['project', 'subcontractor'],
-        'reports' => ['subcontractor_ledger' => 'Ledger', 'subcontractor_advances' => 'Advance history', 'subcontractor_payments' => 'Payment history', 'subcontractor_bills' => 'Bill summaries', 'subcontractor_outstanding' => 'Outstanding'],
+        'reports' => ['subcontractor_ledger' => 'Ledger', 'subcontractor_advances' => 'Advance history', 'subcontractor_payments' => 'Payment history', 'subcontractor_bills' => 'Sub orders', 'subcontractor_outstanding' => 'Outstanding'],
     ],
     'financial' => [
         'title' => 'Financial Reports', 'icon' => 'fa-coins', 'color' => '#059669',

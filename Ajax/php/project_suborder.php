@@ -16,10 +16,6 @@ try {
         requirePagePermission('Edit');
         $id=$service->contractor($_POST);
         echo json_encode(['status'=>'success','id'=>$id,'message'=>'Subcontractor saved.']);
-    } elseif ($action==='assignment') {
-        requirePagePermission('Edit');
-        $service->assignment($_POST);
-        echo json_encode(['status'=>'success','message'=>'Assignment saved.']);
     } elseif ($action==='save') {
         requirePagePermission('Edit');
         $id=$service->cost($_POST,$_FILES['attachment']??null);AuditLog::logCreate($_SESSION['company_id']??1,'project_sub_orders',$id,'Subcontractor cost recorded');
@@ -29,10 +25,6 @@ try {
         $_POST['payment_type']=$action;
         $id=$service->payment($_POST,$_FILES['attachment']??null);AuditLog::logCreate($_SESSION['company_id']??1,'subcontractor_payments',$id,'Subcontractor payment recorded');
         echo json_encode(['status'=>'success','id'=>$id,'message'=>'Payment recorded.']);
-    } elseif ($action==='bill') {
-        requirePagePermission('Edit');
-        $id=$service->bill($_POST,$_FILES['attachment']??null);AuditLog::logCreate($_SESSION['company_id']??1,'subcontractor_bills',$id,'Bill summary recorded');
-        echo json_encode(['status'=>'success','id'=>$id,'message'=>'Bill summary saved without project expense.']);
     } elseif ($action==='overview') {
         requirePagePermission('View');
         echo json_encode(['status'=>'success','data'=>$service->overview((int)($_GET['project_id']??0),$_GET['from']??'',$_GET['to']??'')]);
