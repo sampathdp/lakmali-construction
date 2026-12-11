@@ -22,7 +22,7 @@ try {
         echo json_encode(['status'=>'success','message'=>'Assignment saved.']);
     } elseif ($action==='save') {
         requirePagePermission('Edit');
-        $id=$service->cost($_POST);AuditLog::logCreate($_SESSION['company_id']??1,'project_sub_orders',$id,'Subcontractor cost recorded');
+        $id=$service->cost($_POST,$_FILES['attachment']??null);AuditLog::logCreate($_SESSION['company_id']??1,'project_sub_orders',$id,'Subcontractor cost recorded');
         echo json_encode(['status'=>'success','id'=>$id,'message'=>'Project subcontractor cost recorded.']);
     } elseif ($action==='advance' || $action==='payment') {
         requirePagePermission('Edit');

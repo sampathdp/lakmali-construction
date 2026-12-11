@@ -357,7 +357,7 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                                             <tbody></tbody>
                                         </table>
                                     </div>
-                    <div class="data-card mb-4"><div class="data-card-header"><h5>Subcontractor reconciliation</h5><small>Recognized costs come from sub-order records. Bills are reference only.</small></div><div class="table-responsive"><table class="table"><thead><tr><th>Subcontractor</th><th>Contract</th><th>Recognized cost</th><th>Approved bills</th><th>Advances</th><th>Other payments</th><th>Outstanding</th><th>Cost less bills</th></tr></thead><tbody id="subOverviewRows"></tbody></table></div></div>
+                    <div class="data-card mb-4"><div class="data-card-header"><h5>Subcontractor reconciliation</h5><small>Each sub order is the project cost and the subcontractor bill. Outstanding = bills minus advances and payments.</small></div><div class="table-responsive"><table class="table"><thead><tr><th>Subcontractor</th><th>Contract</th><th>Recognized cost</th><th>Approved bills</th><th>Advances</th><th>Other payments</th><th>Outstanding</th><th>Cost less bills</th></tr></thead><tbody id="subOverviewRows"></tbody></table></div></div>
                     <!-- Sub Orders Tracking -->
                     <div class="row g-4 mb-4">
                         <div class="col-12">
@@ -368,10 +368,9 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                                         <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#contractorModal">Subcontractor</button>
                                         <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#assignmentModal">Assignment</button>
                                         <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#subPaymentModal">Advance / payment</button>
-                                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#subBillModal">Bill summary</button>
                                         <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#subLedgerModal">Ledger</button>
                                         <button class="btn btn-sm btn-warning text-dark px-3 shadow-sm rounded-pill" data-bs-toggle="modal" data-bs-target="#subOrderModal">
-                                            <i class="fas fa-plus me-1"></i> Add Sub Order
+                                            <i class="fas fa-plus me-1"></i> Add Sub Order / Bill
                                         </button>
                                     </div>
                                 </div>
@@ -649,7 +648,7 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                 <form id="subOrderForm" class="needs-validation" novalidate>
                     <div class="modal-header">
                         <h5 class="modal-title" id="subOrderModalLabel">
-                            <i class="fas fa-truck-loading me-2"></i>Add Sub Order
+                            <i class="fas fa-truck-loading me-2"></i>Add Sub Order / Bill
                         </h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
@@ -659,20 +658,29 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                         <div class="row g-3">
                             <div class="col-md-12">
                                 <label for="suborder_contractor_id" class="form-label">Subcontractor <span class="text-danger">*</span></label>
-                                <select class="form-select contractor-select" id="suborder_contractor_id" required><option value="">Select subcontractor</option></select>
+                                <select class="form-select contractor-select" id="suborder_contractor_id" name="subcontractor_id" required><option value="">Select subcontractor</option></select>
                             </div>
                             <div class="col-md-6">
                                 <label for="suborder_amount" class="form-label">Amount (Rs.) <span class="text-danger">*</span></label>
-                                <input type="number" step="0.01" min="0.01" class="form-control fw-bold" id="suborder_amount" required>
+                                <input type="number" step="0.01" min="0.01" class="form-control fw-bold" id="suborder_amount" name="amount" required>
                             </div>
                             <div class="col-md-6">
                                 <label for="suborder_date" class="form-label">Date <span class="text-danger">*</span></label>
-                                <input type="date" class="form-control" id="suborder_date" required>
+                                <input type="date" class="form-control" id="suborder_date" name="date" required>
                             </div>
                             <div class="col-md-12">
                                 <label for="suborder_details" class="form-label">Order Details / Notes</label>
-                                <textarea class="form-control" id="suborder_details" rows="3" required></textarea>
+                                <textarea class="form-control" id="suborder_details" name="order_details" rows="3" required></textarea>
                             </div>
+                            <div class="col-md-6">
+                                <label for="suborder_bill_ref" class="form-label">Bill / invoice no.</label>
+                                <input type="text" class="form-control" id="suborder_bill_ref" name="reference_number" maxlength="100" placeholder="Optional">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="suborder_attachment" class="form-label">Bill copy</label>
+                                <input type="file" class="form-control" id="suborder_attachment" name="attachment" accept=".pdf,.jpg,.jpeg,.png">
+                            </div>
+                            <div class="col-12 form-text">Saves the project cost and the subcontractor bill together. Outstanding = this amount minus advances and payments.</div>
                         </div>
                     </div>
                     <div class="modal-footer">

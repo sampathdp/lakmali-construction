@@ -72,14 +72,30 @@ class SubcontractorFinance
         $q=$this->pdo->prepare('INSERT INTO subcontractor_assignments (company_id,project_id,subcontractor_id,work_description,contract_amount,status) VALUES (?,?,?,?,?,?) ON DUPLICATE KEY UPDATE work_description=VALUES(work_description),contract_amount=VALUES(contract_amount),status=VALUES(status)');
         $q->execute([$this->company,$p,$c,trim((string)($input['work_description']??'')),$amount,$status]);
     }
-    public function cost($input)
+    // Records the project cost and the matching approved subcontractor bill in one step.
+    public function cost($input,$file=null)
     {
         $p=(int)($input['project_id']??0);$c=(int)($input['subcontractor_id']??0);$this->validatePair($p,$c);
         $amount=$this->amount($input['amount']??0);$date=$this->validDate($input['date']??'');$key=$this->key($input['request_key']??'');
+        $reference=trim((string)($input['reference_number']??''));
+        if (strlen($reference)>100) throw new InvalidArgumentException('Bill reference is too long.');
+        $details=trim((string)($input['order_details']??''));
         $contractor=$this->row('SELECT name FROM subcontractors WHERE id=? AND company_id=?',[$c,$this->company]);
-        $q=$this->pdo->prepare('INSERT INTO project_sub_orders (project_id,company_id,contractor_name,order_details,amount,date,subcontractor_id,request_key) VALUES (?,?,?,?,?,?,?,?)');
-        $q->execute([$p,$this->company,$contractor['name'],trim((string)($input['order_details']??'')),$amount,$date,$c,$key]);
-        return (int)$this->pdo->lastInsertId();
+        $attachment=$this->storeAttachment($file);
+        $this->pdo->beginTransaction();
+        try {
+            $q=$this->pdo->prepare('INSERT INTO project_sub_orders (project_id,company_id,contractor_name,order_details,amount,date,subcontractor_id,request_key) VALUES (?,?,?,?,?,?,?,?)');
+            $q->execute([$p,$this->company,$contractor['name'],$details,$amount,$date,$c,$key]);
+            $id=(int)$this->pdo->lastInsertId();
+            $q=$this->pdo->prepare('INSERT INTO subcontractor_bills (company_id,project_id,subcontractor_id,reference_number,period_start,period_end,bill_date,amount,remarks,attachment,status,request_key) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)');
+            $q->execute([$this->company,$p,$c,$reference!==''?$reference:'SO-'.$id,$date,$date,$date,$amount,$details,$attachment,'approved',$key]);
+            $this->pdo->commit();
+            return $id;
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+            if ($attachment) @unlink(BASE_PATH.'/uploads/subcontractors/'.$attachment);
+            throw $e;
+        }
     }
     public function bill($input,$file)
     {
