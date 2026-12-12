@@ -359,7 +359,7 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                                     </div>
                     <div class="data-card mb-4"><div class="data-card-header"><h5>Subcontractor reconciliation</h5><small>Outstanding = sub orders minus advances and payments.</small></div><div class="table-responsive"><table class="table"><thead><tr><th>Subcontractor</th><th>Sub orders</th><th>Advances</th><th>Payments</th><th>Outstanding</th></tr></thead><tbody id="subOverviewRows"></tbody></table></div></div>
                     <!-- Site Stock -->
-                    <div class="data-card mb-4"><div class="data-card-header d-flex justify-content-between align-items-center"><h5 class="mb-0 fw-bold"><i class="fas fa-boxes me-2"></i>Stock &amp; machines at this site</h5><div class="btn-group btn-group-sm"><a href="../Stock/" class="btn btn-outline-primary">Stock</a><a href="../Machinery/" class="btn btn-outline-primary">Machinery</a></div></div><div class="data-card-body"><div class="row g-3"><div class="col-md-7"><table class="table table-sm"><thead><tr><th>Item</th><th class="text-end">Available</th></tr></thead><tbody id="siteStockRows"></tbody></table></div><div class="col-md-5"><table class="table table-sm"><thead><tr><th>Machine</th><th>Status</th></tr></thead><tbody id="siteMachineRows"></tbody></table></div></div></div></div>
+                    <div class="data-card mb-4"><div class="data-card-header d-flex justify-content-between align-items-center"><h5 class="mb-0 fw-bold"><i class="fas fa-boxes me-2"></i>Stock &amp; machines at this site</h5><div class="btn-group btn-group-sm"><a href="../Stock/" class="btn btn-outline-primary">Stock</a></div></div><div class="data-card-body"><div class="row g-3"><div class="col-md-7"><table class="table table-sm"><thead><tr><th>Item</th><th class="text-end">Available</th></tr></thead><tbody id="siteStockRows"></tbody></table></div><div class="col-md-5"><?php if (hasPagePermission('Create') || hasPagePermission('Edit')): ?><div class="text-end mb-2"><button type="button" class="btn btn-sm btn-primary" id="addSiteMachineBtn"><i class="fas fa-plus me-1"></i>Add machine</button></div><?php endif; ?><table class="table table-sm"><thead><tr><th>Machine</th><th>Status</th></tr></thead><tbody id="siteMachineRows"></tbody></table></div></div></div></div>
                     <!-- Sub Orders Tracking -->
                     <div class="row g-4 mb-4">
                         <div class="col-12">
@@ -693,7 +693,38 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
         </div>
     </div>
 
+    <!-- Add machine to this site: bring an existing one here, or register a new one at this site -->
+    <div class="modal fade" id="siteMachineModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+            <form id="siteMachineForm">
+                <div class="modal-header"><h5 class="modal-title">Add machine to this project</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="btn-group w-100 mb-3" role="group">
+                        <input type="radio" class="btn-check" name="mode" id="siteMachineModeMove" value="move" checked><label class="btn btn-outline-primary" for="siteMachineModeMove">Existing machine</label>
+                        <input type="radio" class="btn-check" name="mode" id="siteMachineModeNew" value="new"><label class="btn btn-outline-primary" for="siteMachineModeNew">New machine</label>
+                    </div>
+                    <div id="siteMachineMoveFields">
+                        <div class="mb-3"><label class="form-label">Machine *</label><select name="machine_id" class="form-select"></select></div>
+                        <div class="row g-2">
+                            <div class="col"><label class="form-label">Date *</label><input type="date" name="move_date" class="form-control"></div>
+                            <div class="col"><label class="form-label">Notes</label><input name="notes" maxlength="255" class="form-control" placeholder="Optional"></div>
+                        </div>
+                    </div>
+                    <div id="siteMachineNewFields" style="display:none">
+                        <div class="row g-2 mb-3">
+                            <div class="col-4"><label class="form-label">Code *</label><input name="code" maxlength="50" class="form-control" placeholder="MX-01"></div>
+                            <div class="col-8"><label class="form-label">Name *</label><input name="name" maxlength="150" class="form-control" placeholder="Concrete mixer"></div>
+                        </div>
+                        <label class="form-label">Status</label><select name="status" class="form-select"><option value="working">Working</option><option value="repair">Under repair</option></select>
+                    </div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Add to project</button></div>
+            </form>
+        </div></div>
+    </div>
+
     <input type="hidden" id="current_project_id" value="<?php echo $project->id; ?>">
+    <script>window.PROJECT_STOCK_CAN = { create: <?php echo hasPagePermission('Create') ? 'true' : 'false'; ?>, edit: <?php echo hasPagePermission('Edit') ? 'true' : 'false'; ?> };</script>
 
     <?php include '../../includes/main-js.php'; ?>
     <script src="<?php echo ajax_asset('js/income.js'); ?>"></script>

@@ -13,111 +13,151 @@ $loadDashboardScripts = true;
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Financial Dashboard - <?php echo APP_NAME; ?></title>
     <?php include '../../includes/main-css.php'; ?>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary-color: #3b82f6;
-            --primary-hover: #2563eb;
-            --secondary-color: #64748b;
-            --success-color: #10b981;
-            --warning-color: #f59e0b;
-            --danger-color: #ef4444;
-            --info-color: #0ea5e9;
-            --border-color: rgba(226, 232, 240, 0.8);
-            --bg-light: #f1f5f9;
-            --card-bg: rgba(255, 255, 255, 0.85);
-            --text-dark: #0f172a;
-            --text-muted: #64748b;
-            --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
-            --shadow-md: 0 10px 25px -5px rgba(0,0,0,0.05), 0 8px 10px -6px rgba(0,0,0,0.01);
-            --shadow-glow: 0 0 15px rgba(59, 130, 246, 0.3);
-            --glass-border: 1px solid rgba(255, 255, 255, 0.4);
+            --ink: #12202b;
+            --ink-soft: #3d4f5c;
+            --muted: #6b7c88;
+            --line: #e2e8ec;
+            --canvas: #f3f5f7;
+            --surface: #ffffff;
+            --brand: #0f766e;
+            --brand-deep: #0b3d3a;
+            --brand-tint: #e3f2f0;
+            --success-color: #15803d;
+            --warning-color: #b7791f;
+            --danger-color: #c2410c;
+            --info-color: #1d6fa5;
+            --radius: 12px;
+            --shadow: 0 1px 2px rgba(18, 32, 43, .05), 0 4px 16px -6px rgba(18, 32, 43, .08);
         }
-        body { background-color: var(--bg-light); font-family: 'Inter', 'Outfit', sans-serif; }
+
+        body { background: var(--canvas); font-family: 'Manrope', 'Inter', system-ui, sans-serif; color: var(--ink); }
         .content { margin-top: 70px; padding: 1.5rem; }
-        @media (min-width: 768px) { .content { padding: 2rem; } }
-        
-        .page-header { 
-            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); 
-            border-radius: 16px; 
-            box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.5); 
-            margin-bottom: 2rem; 
-            padding: 2rem 2.5rem; 
-            color: #fff; 
-            position: relative;
-            overflow: hidden;
+        @media (min-width: 768px) { .content { padding: 2rem 2.25rem; } }
+
+        /* ---------- Layout overrides (unchanged from original: keep sidebar + charts working) ---------- */
+        @media (max-width: 991.98px) {
+            .main-panel { width: 100% !important; float: none !important; }
+            .content { padding: 1rem !important; }
         }
-        .page-header::after {
-            content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
-            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%);
-            opacity: 0.5; pointer-events: none;
+        .dashboard-page .wrapper { height: auto !important; min-height: 100vh; overflow-x: hidden; }
+        .dashboard-page .main-panel { box-sizing: border-box !important; width: calc(100% - 265px) !important; max-width: none !important; height: auto !important; min-height: 100vh; float: right !important; transform: none !important; margin: 0 !important; left: auto !important; }
+        .dashboard-page .content, .dashboard-page .container-fluid { box-sizing: border-box !important; width: 100% !important; max-width: none !important; }
+        .dashboard-page .row { width: 100%; }
+        @media (max-width: 991.98px) { .dashboard-page .main-panel { width: 100% !important; float: none !important; } }
+
+        .dashboard-chart-host { position: relative; height: 260px !important; min-height: 260px !important; max-height: 260px !important; overflow: hidden; }
+        .dashboard-chart-host.tall { height: 320px !important; min-height: 320px !important; max-height: 320px !important; }
+        .dashboard-chart-host canvas { display: block !important; width: 100% !important; height: 100% !important; max-height: 100% !important; }
+        .dashboard-page .card:has(> .card-body > .dashboard-chart-host),
+        .dashboard-page .card:has(.dashboard-chart-host) { height: auto !important; min-height: 0 !important; align-self: flex-start; }
+        .dashboard-page .dashboard-chart-host.card-body { flex: none !important; }
+
+        /* ---------- Page header ---------- */
+        .page-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.75rem; }
+        .page-top h1 { font-size: 1.65rem; font-weight: 800; letter-spacing: -.02em; margin: 0; color: var(--ink); }
+        .page-top p { margin: .25rem 0 0; color: var(--muted); font-size: .92rem; }
+        .page-top .stamp { font-size: .85rem; color: var(--ink-soft); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: .4rem .9rem; font-weight: 600; }
+
+        /* ---------- Section titles ---------- */
+        .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin: 2.25rem 0 .9rem; }
+        .section-head h2 { font-size: 1.05rem; font-weight: 800; margin: 0; letter-spacing: -.01em; }
+        .section-head span { font-size: .85rem; color: var(--muted); }
+
+        /* ---------- Panels ---------- */
+        .card, .panel {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
         }
-        .page-header .title-section h1 { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.025em; margin: 0; }
-        .page-header .title-section p { font-size: 0.95rem; color: #cbd5e1; margin: 0.5rem 0 0; font-weight: 400; }
-        
-        .kpi-card { 
-            background: var(--card-bg);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border-radius: 16px; 
-            padding: 1.75rem; 
-            border: var(--glass-border); 
-            box-shadow: var(--shadow-sm); 
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
-            height: 100%;
-            position: relative;
-            overflow: hidden;
-        }
-        .kpi-card::before {
-            content: ''; position: absolute; left: 0; top: 0; height: 100%; width: 4px;
-            background: var(--primary-color); opacity: 0.8; transition: width 0.3s ease;
-        }
-        .kpi-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-md); }
-        .kpi-card:hover::before { width: 6px; }
-        
-        .kpi-card.border-primary::before { background: var(--primary-color); }
+        .card-header { background: transparent !important; border-bottom: 1px solid var(--line) !important; padding: 1.1rem 1.35rem !important; }
+        .card-title, .panel h5, .card-body > h5 { font-weight: 800; font-size: 1rem; color: var(--ink); margin: 0; letter-spacing: -.01em; }
+        .card-body { padding: 1.35rem; }
+        .card-body > h5 { margin-bottom: 1rem; }
+        .panel { padding: 1.35rem; }
+        .panel h5 { margin-bottom: 1rem; }
+
+        /* ---------- Hero KPI strip: one connected panel, hero figure first ---------- */
+        .kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+        .kpi-strip > [class*="col-"] { width: auto; max-width: none; padding: 0; }
+        .kpi-card { height: 100%; padding: 1.5rem 1.6rem; border-right: 1px solid var(--line); position: relative; background: transparent; }
+        .kpi-strip > [class*="col-"]:last-child .kpi-card { border-right: 0; }
+        .kpi-card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--brand); }
+        .kpi-card.border-primary::before { background: var(--info-color); }
         .kpi-card.border-success::before { background: var(--success-color); }
         .kpi-card.border-danger::before { background: var(--danger-color); }
         .kpi-card.border-warning::before { background: var(--warning-color); }
-        
-        .kpi-icon { 
-            width: 52px; height: 52px; border-radius: 14px; 
-            display: flex; align-items: center; justify-content: center; font-size: 1.4rem; 
-            transition: transform 0.3s ease;
+        .kpi-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex: none; }
+        .kpi-icon.bg-primary { background: var(--info-color) !important; }
+        .kpi-icon.bg-success { background: var(--success-color) !important; }
+        .kpi-icon.bg-danger { background: var(--danger-color) !important; }
+        .kpi-icon.bg-warning { background: var(--warning-color) !important; }
+        .kpi-label { font-size: .82rem; color: var(--muted); font-weight: 600; margin-bottom: .3rem; line-height: 1.3; }
+        .kpi-value { font-size: 1.6rem; font-weight: 800; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.15; }
+        @media (max-width: 1199.98px) {
+            .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .kpi-strip > [class*="col-"]:nth-child(2) .kpi-card { border-right: 0; }
+            .kpi-strip > [class*="col-"]:nth-child(-n+2) .kpi-card { border-bottom: 1px solid var(--line); }
         }
-        .kpi-card:hover .kpi-icon { transform: scale(1.1) rotate(5deg); }
-        
-        .kpi-label { font-size: 0.8rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem; }
-        .kpi-value { font-size: 1.85rem; font-weight: 800; color: var(--text-dark); margin-bottom: 0; letter-spacing: -0.025em; }
-        
-        .card {
-            background: var(--card-bg);
-            backdrop-filter: blur(12px);
-            border-radius: 16px;
-            border: var(--glass-border);
-            box-shadow: var(--shadow-sm);
-            transition: box-shadow 0.3s ease;
+        @media (max-width: 575.98px) {
+            .kpi-strip { grid-template-columns: 1fr; }
+            .kpi-card { border-right: 0 !important; border-bottom: 1px solid var(--line); }
+            .kpi-strip > [class*="col-"]:last-child .kpi-card { border-bottom: 0; }
         }
-        .card:hover { box-shadow: var(--shadow-md); }
-        .card-header { background: transparent !important; padding: 1.5rem 1.5rem 1rem; border-bottom: 1px solid var(--border-color) !important; }
-        .card-title { font-weight: 700; color: var(--text-dark); font-size: 1.1rem; }
-        
-        .alert-card {
-            background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
-            color: white; border-radius: 16px; padding: 2rem;
-            box-shadow: 0 10px 25px -5px rgba(239, 68, 68, 0.4);
-            transition: transform 0.3s ease;
-            position: relative;
-            overflow: hidden;
-        }
-        .alert-card::after {
-            content: ''; position: absolute; top: -50%; right: -50%; width: 200%; height: 200%;
-            background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 60%);
-            pointer-events: none;
-        }
-        .alert-card:hover { transform: translateY(-5px); box-shadow: 0 15px 30px -5px rgba(239, 68, 68, 0.5); }
+
+        /* ---------- Finance summary cards (filled by dashboard.js) ---------- */
+        #financeSummaryCards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0 0; }
+        #financeSummaryCards > [class*="col-"] { width: auto; max-width: none; padding: 0; }
+        #financeSummaryCards .card, #financeSummaryCards .summary-card { padding: 1rem 1.2rem; height: 100%; }
+        #financeSummaryCards:empty { display: none; }
+        @media (max-width: 1100px) { #financeSummaryCards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 575.98px) { #financeSummaryCards { grid-template-columns: 1fr; } }
+
+        /* ---------- Alerts ---------- */
+        #financeAlerts:empty::before { content: 'No alerts right now.'; color: var(--muted); font-size: .9rem; }
+        #financeAlerts .alert { border-radius: 10px; border: 1px solid var(--line); border-left-width: 4px; font-size: .9rem; margin-bottom: .6rem; padding: .75rem 1rem; }
+        #financeAlerts .alert:last-child { margin-bottom: 0; }
+
+        /* ---------- Payables callout ---------- */
+        .alert-card { background: var(--brand-deep); color: #fff; border-radius: var(--radius); padding: 2rem 1.75rem; box-shadow: var(--shadow); }
+        .alert-card h4 { font-size: 1rem; font-weight: 700; margin: 0 0 .25rem; }
+        .alert-card p { color: #b9d4d1 !important; font-size: .88rem; margin-bottom: 1.5rem !important; }
+        .alert-card h2 { font-size: 2.1rem !important; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+        .alert-card i { color: #7fd1c7 !important; opacity: 1 !important; font-size: 2rem !important; }
+
+        /* ---------- Retention stats ---------- */
+        .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .75rem; margin-bottom: 1.5rem; }
+        .stat-grid > div { background: var(--canvas); border-radius: 10px; padding: .85rem 1rem; font-size: .82rem; color: var(--muted); font-weight: 600; display: flex; flex-direction: column; gap: .2rem; }
+        .stat-grid b { font-size: 1.15rem; color: var(--ink); font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+        .stat-grid .is-warn b { color: var(--danger-color); }
+        .panel h6 { font-weight: 800; font-size: .9rem; margin: 0 0 .6rem; }
+        #retentionReminders:empty::before { content: 'No releases due soon.'; color: var(--muted); font-size: .88rem; }
+
+        /* ---------- Cheque filters ---------- */
+        .filter-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; margin-bottom: 1rem; }
+        .filter-bar .form-select, .filter-bar .form-control { border-radius: 8px; border-color: var(--line); font-size: .88rem; }
+        .filter-bar .btn-primary { background: var(--brand); border-color: var(--brand); border-radius: 8px; font-weight: 700; }
+        .filter-bar .btn-primary:hover { background: var(--brand-deep); border-color: var(--brand-deep); }
+        .cheque-totals { display: flex; flex-wrap: wrap; gap: .75rem 2rem; margin-bottom: 1rem; font-size: .9rem; color: var(--muted); font-weight: 600; }
+        .cheque-totals b { color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; }
+
+        /* ---------- Tables ---------- */
+        .table { margin: 0; font-size: .9rem; }
+        .table thead th { font-size: .8rem; font-weight: 700; color: var(--muted); border-bottom: 1px solid var(--line); background: transparent; white-space: nowrap; padding: .7rem .85rem; }
+        .table td { padding: .75rem .85rem; border-color: var(--line); font-variant-numeric: tabular-nums; vertical-align: middle; }
+        .table-hover tbody tr:hover { background: var(--brand-tint); }
+        .table-responsive { max-height: 420px; overflow: auto; }
+
+        .btn-primary { --bs-btn-bg: var(--brand); --bs-btn-border-color: var(--brand); --bs-btn-hover-bg: var(--brand-deep); --bs-btn-hover-border-color: var(--brand-deep); }
+        :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
     </style>
 </head>
-<body>
+<body class="dashboard-page">
     <div class="wrapper">
         <?php include '../../includes/sidebar.php'; ?>
 
@@ -126,34 +166,24 @@ $loadDashboardScripts = true;
 
             <div class="content">
                 <div class="container-fluid p-0">
-                    <!-- Page Header -->
-                    <div class="page-header">
-                        <div class="d-flex justify-content-between align-items-end w-100">
-                            <div class="title-section">
-                                <h1><i class="fas fa-chart-line me-2"></i>Financial Dashboard</h1>
-                                <p class="text-white-50 mb-0 mt-1">Global view of financial health and project status</p>
-                            </div>
+
+                    <!-- Page header -->
+                    <div class="page-top">
+                        <div>
+                            <h1>Financial Dashboard</h1>
+                            <p>Cash, costs, retention and cheques across all projects</p>
                         </div>
+                        <div class="stamp"><i class="far fa-calendar me-2"></i><span id="dashDate"></span></div>
                     </div>
 
-
-                    <div class="row g-4 mb-4"><div class="col-12"><div class="data-card p-3"><h5>Retention dashboard</h5><div class="row g-2 mb-3"><div class="col-md-3">Total held: <b id="globalRetentionHeld">Rs. 0.00</b></div><div class="col-md-3">Upcoming (30 days): <b id="globalRetentionUpcoming">Rs. 0.00</b></div><div class="col-md-3">Eligible (incl. overdue): <b id="globalRetentionEligible">Rs. 0.00</b></div><div class="col-md-3">Overdue: <b id="globalRetentionOverdue">Rs. 0.00</b></div><div class="col-md-3">Claims submitted: <b id="globalRetentionClaims">Rs. 0.00</b></div><div class="col-md-3">Received: <b id="globalRetentionReceived">Rs. 0.00</b></div><div class="col-md-3">Remaining: <b id="globalRetentionRemaining">Rs. 0.00</b></div></div><h6>Upcoming release reminders</h6><div id="retentionReminders" class="mb-3"></div><div class="table-responsive"><table class="table"><thead><tr><th>Project</th><th>Held</th><th>Received</th><th>Remaining</th></tr></thead><tbody id="retentionProjectRows"></tbody></table></div></div></div></div>
-                    <div class="row g-4 mb-4"><div class="col-12"><div class="data-card p-3"><h5>Incoming cheque register</h5><div class="row g-2 mb-3"><div class="col-md-2"><select id="chequeReportProject" class="form-select"><option value="">All projects</option></select></div><div class="col-md-2"><select id="chequeReportStatus" class="form-select"><option value="">All statuses</option><option value="Open">Pending incoming</option><option>Received</option><option>Deposited</option><option>Pending</option><option>Realized</option><option>Bounced</option><option>Cancelled</option></select></div><div class="col-md-2"><select id="chequeReportBasis" class="form-select"><option value="received">Received date</option><option value="realized">Realized date</option></select></div><div class="col-md-2"><input id="chequeReportFrom" type="date" class="form-control"></div><div class="col-md-2"><input id="chequeReportTo" type="date" class="form-control"></div><div class="col-md-2"><button id="filterChequeReport" class="btn btn-primary">Filter</button></div></div><p>Pending incoming: <b id="globalChequePending">Rs. 0.00</b> &middot; Realized in selection: <b id="globalChequeRealized">Rs. 0.00</b></p><div class="table-responsive"><table class="table"><thead><tr><th>Project</th><th>Client</th><th>Cheque</th><th>Bank</th><th>Received</th><th>Realized</th><th>Amount</th><th>Status</th></tr></thead><tbody id="chequeReportRows"></tbody></table></div></div></div></div>
-
-                    <div class="row g-3 mb-4" id="financeSummaryCards"></div>
-                    <div class="card border-0 shadow-sm mb-4"><div class="card-body"><h5>Financial alerts</h5><div id="financeAlerts"></div></div></div>
-                    <div class="row g-4 mb-4"><div class="col-lg-6"><div class="card h-100"><div class="card-body"><h5>Monthly labour cost</h5><div style="height:260px"><canvas id="labourMonthlyChart"></canvas></div></div></div><div class="col-lg-6"><div class="card h-100"><div class="card-body"><h5>Project profitability</h5><div style="height:260px"><canvas id="projectProfitChart"></canvas></div></div></div></div>
-                    <div class="row g-4 mb-4"><div class="col-lg-6"><div class="card h-100"><div class="card-body"><h5>Retention overview</h5><div style="height:260px"><canvas id="retentionOverviewChart"></canvas></div></div></div><div class="col-lg-6"><div class="card h-100"><div class="card-body"><h5>Incoming and outgoing cheques</h5><div style="height:260px"><canvas id="chequeSummaryChart"></canvas></div></div></div></div>
-                    <!-- KPI Cards -->
-                    <div class="row g-4 mb-4">
+                    <!-- Headline KPIs -->
+                    <div class="kpi-strip">
                         <div class="col-sm-6 col-xl-3">
                             <div class="kpi-card border-primary">
-                                <div class="d-flex align-items-center">
-                                    <div class="kpi-icon bg-primary text-white me-3">
-                                        <i class="fas fa-brush"></i>
-                                    </div>
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="kpi-icon bg-primary text-white"><i class="fas fa-brush"></i></div>
                                     <div>
-                                        <div class="kpi-label">Active Projects</div>
+                                        <div class="kpi-label">Active projects</div>
                                         <div class="kpi-value" id="kpi-active-projects">0</div>
                                     </div>
                                 </div>
@@ -161,12 +191,10 @@ $loadDashboardScripts = true;
                         </div>
                         <div class="col-sm-6 col-xl-3">
                             <div class="kpi-card border-success">
-                                <div class="d-flex align-items-center">
-                                    <div class="kpi-icon bg-success text-white me-3">
-                                        <i class="fas fa-arrow-down"></i>
-                                    </div>
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="kpi-icon bg-success text-white"><i class="fas fa-arrow-down"></i></div>
                                     <div>
-                                        <div class="kpi-label">Realized Payments (This Month)</div>
+                                        <div class="kpi-label">Realized payments this month</div>
                                         <div class="kpi-value" id="kpi-total-income">Rs. 0.00</div>
                                     </div>
                                 </div>
@@ -174,12 +202,10 @@ $loadDashboardScripts = true;
                         </div>
                         <div class="col-sm-6 col-xl-3">
                             <div class="kpi-card border-danger">
-                                <div class="d-flex align-items-center">
-                                    <div class="kpi-icon bg-danger text-white me-3">
-                                        <i class="fas fa-arrow-up"></i>
-                                    </div>
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="kpi-icon bg-danger text-white"><i class="fas fa-arrow-up"></i></div>
                                     <div>
-                                        <div class="kpi-label">Recognized Costs (This Month)</div>
+                                        <div class="kpi-label">Recognized costs this month</div>
                                         <div class="kpi-value" id="kpi-total-expenses">Rs. 0.00</div>
                                     </div>
                                 </div>
@@ -187,12 +213,10 @@ $loadDashboardScripts = true;
                         </div>
                         <div class="col-sm-6 col-xl-3">
                             <div class="kpi-card border-warning" id="kpi-profit-card">
-                                <div class="d-flex align-items-center">
-                                    <div class="kpi-icon bg-warning text-white me-3" id="kpi-profit-icon">
-                                        <i class="fas fa-chart-pie"></i>
-                                    </div>
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="kpi-icon bg-warning text-white" id="kpi-profit-icon"><i class="fas fa-chart-pie"></i></div>
                                     <div>
-                                        <div class="kpi-label">Recognized Gross Profit</div>
+                                        <div class="kpi-label">Recognized gross profit</div>
                                         <div class="kpi-value" id="kpi-net-profit">Rs. 0.00</div>
                                     </div>
                                 </div>
@@ -200,52 +224,45 @@ $loadDashboardScripts = true;
                         </div>
                     </div>
 
-                    <div class="row g-4 mb-4">
-                        <!-- Revenue vs Expense Line Chart -->
-                        <div class="col-12">
-                            <div class="card border-0 shadow-sm h-100">
-                                <div class="card-header bg-white border-bottom pt-4 pb-3">
-                                    <h5 class="card-title mb-0 fw-bold"><i class="fas fa-chart-line me-2 text-primary"></i>Receipts vs Recognized Costs (Last 6 Months)</h5>
+                    <!-- Summary cards (filled by script) -->
+                    <div class="row g-3" id="financeSummaryCards"></div>
+
+                    <!-- Trend + alerts -->
+                    <div class="section-head"><h2>Cash flow</h2><span>Last 6 months</span></div>
+                    <div class="row g-4">
+                        <div class="col-12 col-xl-8">
+                            <div class="card h-100">
+                                <div class="card-header">
+                                    <h5 class="card-title mb-0">Receipts vs recognized costs</h5>
                                 </div>
-                                <div class="card-body" style="position: relative; height: 320px; width: 100%;">
+                                <div class="card-body dashboard-chart-host tall">
                                     <canvas id="trendLineChart"></canvas>
                                 </div>
                             </div>
                         </div>
-                    </div>
-
-                    <div class="row g-4 mb-4">
-                        <!-- Expense Breakdown Pie Chart -->
-                        <div class="col-12 col-lg-6">
-                            <div class="card border-0 shadow-sm h-100">
-                                <div class="card-header bg-white border-bottom pt-4 pb-3">
-                                    <h5 class="card-title mb-0 fw-bold"><i class="fas fa-chart-pie me-2 text-warning"></i>Global Expense Breakdown</h5>
-                                </div>
-                                <div class="card-body" style="position: relative; height: 260px; width: 100%;">
-                                    <canvas id="expensePieChart"></canvas>
-                                </div>
+                        <div class="col-12 col-xl-4 d-flex flex-column gap-4">
+                            <div class="alert-card d-flex flex-column justify-content-center align-items-center text-center flex-grow-1">
+                                <i class="fas fa-exclamation-circle mb-3"></i>
+                                <h4>Pending supplier payments</h4>
+                                <p>Total outstanding balance to suppliers</p>
+                                <h2 class="mb-0" id="alert-pending-payables">Rs. 0.00</h2>
                             </div>
-                        </div>
-
-                        <!-- Ongoing Projects Budget vs Spent Bar Chart -->
-                        <div class="col-12 col-lg-6">
-                            <div class="card border-0 shadow-sm h-100">
-                                <div class="card-header bg-white border-bottom pt-4 pb-3">
-                                    <h5 class="card-title mb-0 fw-bold"><i class="fas fa-chart-bar me-2 text-info"></i>Budget vs Spent (Ongoing)</h5>
-                                </div>
-                                <div class="card-body" style="position: relative; height: 260px; width: 100%;">
-                                    <canvas id="projectsBarChart"></canvas>
+                            <div class="card">
+                                <div class="card-body">
+                                    <h5>Financial alerts</h5>
+                                    <div id="financeAlerts"></div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
+                    <!-- Projects -->
+                    <div class="section-head"><h2>Projects</h2><span>Budget, spend and profitability</span></div>
                     <div class="row g-4">
-                        <!-- Ongoing Projects Table -->
-                        <div class="col-12 col-lg-8">
-                            <div class="card border-0 shadow-sm h-100">
-                                <div class="card-header bg-white border-bottom pt-4 pb-3">
-                                    <h5 class="card-title mb-0 fw-bold"><i class="fas fa-building me-2 text-primary"></i>Ongoing Projects Snapshot</h5>
+                        <div class="col-12 col-xl-7">
+                            <div class="card h-100">
+                                <div class="card-header">
+                                    <h5 class="card-title mb-0">Ongoing projects snapshot</h5>
                                 </div>
                                 <div class="card-body">
                                     <div class="table-responsive">
@@ -256,7 +273,7 @@ $loadDashboardScripts = true;
                                                     <th>Budget</th>
                                                     <th>Spent</th>
                                                     <th>Income</th>
-                                                    <th>P&L</th>
+                                                    <th>P&amp;L</th>
                                                 </tr>
                                             </thead>
                                             <tbody id="ongoing-projects-tbody">
@@ -267,14 +284,131 @@ $loadDashboardScripts = true;
                                 </div>
                             </div>
                         </div>
+                        <div class="col-12 col-xl-5">
+                            <div class="card">
+                                <div class="card-header"><h5 class="card-title mb-0">Budget vs spent (ongoing)</h5></div>
+                                <div class="card-body dashboard-chart-host">
+                                    <canvas id="projectsBarChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6">
+                            <div class="card">
+                                <div class="card-header"><h5 class="card-title mb-0">Project profitability</h5></div>
+                                <div class="card-body dashboard-chart-host">
+                                    <canvas id="projectProfitChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6">
+                            <div class="card">
+                                <div class="card-header"><h5 class="card-title mb-0">Monthly labour cost</h5></div>
+                                <div class="card-body dashboard-chart-host">
+                                    <canvas id="labourMonthlyChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
-                        <!-- Alert Card: Pending Supplier Payments -->
-                        <div class="col-12 col-lg-4">
-                            <div class="alert-card h-100 d-flex flex-column justify-content-center align-items-center text-center">
-                                <i class="fas fa-exclamation-circle fa-3x mb-3 text-white opacity-75"></i>
-                                <h4 class="text-white fw-bold mb-1">Pending Supplier Payments</h4>
-                                <p class="text-white-50 mb-4">Total outstanding balance to suppliers</p>
-                                <h2 class="display-5 fw-bold text-white mb-0" id="alert-pending-payables">Rs. 0.00</h2>
+                    <!-- Costs -->
+                    <div class="section-head"><h2>Costs</h2><span>Where the money goes</span></div>
+                    <div class="row g-4">
+                        <div class="col-12 col-lg-6">
+                            <div class="card">
+                                <div class="card-header"><h5 class="card-title mb-0">Global expense breakdown</h5></div>
+                                <div class="card-body dashboard-chart-host">
+                                    <canvas id="expensePieChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6">
+                            <div class="card">
+                                <div class="card-header"><h5 class="card-title mb-0">Incoming and outgoing cheques</h5></div>
+                                <div class="card-body dashboard-chart-host">
+                                    <canvas id="chequeSummaryChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Retention -->
+                    <div class="section-head"><h2>Retention</h2><span>Held, due and received</span></div>
+                    <div class="row g-4">
+                        <div class="col-12">
+                            <div class="panel">
+                                <div class="stat-grid">
+                                    <div>Total held <b id="globalRetentionHeld">Rs. 0.00</b></div>
+                                    <div>Upcoming (30 days) <b id="globalRetentionUpcoming">Rs. 0.00</b></div>
+                                    <div>Eligible (incl. overdue) <b id="globalRetentionEligible">Rs. 0.00</b></div>
+                                    <div class="is-warn">Overdue <b id="globalRetentionOverdue">Rs. 0.00</b></div>
+                                    <div>Claims submitted <b id="globalRetentionClaims">Rs. 0.00</b></div>
+                                    <div>Received <b id="globalRetentionReceived">Rs. 0.00</b></div>
+                                    <div>Remaining <b id="globalRetentionRemaining">Rs. 0.00</b></div>
+                                </div>
+
+                                <div class="row g-4">
+                                    <div class="col-12 col-xl-4">
+                                        <h6>Upcoming release reminders</h6>
+                                        <div id="retentionReminders" class="mb-3"></div>
+                                        <div class="dashboard-chart-host mt-3">
+                                            <canvas id="retentionOverviewChart"></canvas>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-xl-8">
+                                        <h6>By project</h6>
+                                        <div class="table-responsive">
+                                            <table class="table table-hover">
+                                                <thead>
+                                                    <tr><th>Project</th><th>Held</th><th>Received</th><th>Remaining</th></tr>
+                                                </thead>
+                                                <tbody id="retentionProjectRows"></tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cheques -->
+                    <div class="section-head"><h2>Incoming cheque register</h2><span>Filter by project, status and date</span></div>
+                    <div class="row g-4 mb-4">
+                        <div class="col-12">
+                            <div class="panel">
+                                <div class="filter-bar">
+                                    <select id="chequeReportProject" class="form-select"><option value="">All projects</option></select>
+                                    <select id="chequeReportStatus" class="form-select">
+                                        <option value="">All statuses</option>
+                                        <option value="Open">Pending incoming</option>
+                                        <option>Received</option>
+                                        <option>Deposited</option>
+                                        <option>Pending</option>
+                                        <option>Realized</option>
+                                        <option>Bounced</option>
+                                        <option>Cancelled</option>
+                                    </select>
+                                    <select id="chequeReportBasis" class="form-select">
+                                        <option value="received">Received date</option>
+                                        <option value="realized">Realized date</option>
+                                    </select>
+                                    <input id="chequeReportFrom" type="date" class="form-control" aria-label="From date">
+                                    <input id="chequeReportTo" type="date" class="form-control" aria-label="To date">
+                                    <button id="filterChequeReport" class="btn btn-primary">Filter</button>
+                                </div>
+
+                                <div class="cheque-totals">
+                                    <span>Pending incoming <b id="globalChequePending">Rs. 0.00</b></span>
+                                    <span>Realized in selection <b id="globalChequeRealized">Rs. 0.00</b></span>
+                                </div>
+
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr><th>Project</th><th>Client</th><th>Cheque</th><th>Bank</th><th>Received</th><th>Realized</th><th>Amount</th><th>Status</th></tr>
+                                        </thead>
+                                        <tbody id="chequeReportRows"></tbody>
+                                    </table>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -288,5 +422,11 @@ $loadDashboardScripts = true;
     <?php include '../../includes/main-js.php'; ?>
     <script src="<?php echo ajax_asset('js/receivables_dashboard.js'); ?>"></script>
     <script src="<?php echo ajax_asset('js/dashboard.js'); ?>"></script>
+    <script>
+        (function () {
+            var el = document.getElementById('dashDate');
+            if (el) el.textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        })();
+    </script>
 </body>
 </html>

@@ -1,5 +1,15 @@
 // Dashboard JS - Financial Reporting updates
 $(document).ready(function () {
+    function syncDashboardLayout() {
+        const sidebar = document.querySelector('.sidebar');
+        if (!sidebar) return;
+        const box = sidebar.getBoundingClientRect();
+        const hidden = box.right <= 0 || getComputedStyle(sidebar).display === 'none';
+        document.body.classList.toggle('dashboard-sidebar-hidden', hidden);
+    }
+
+    syncDashboardLayout();
+    window.addEventListener('resize', syncDashboardLayout);
     
     function loadStats() {
         $.get("../../Ajax/php/dashboard.php", { action: "get_stats" }, function (response) {
