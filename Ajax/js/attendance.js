@@ -1,7 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
     loadAttendanceGrid();
-    $.get('../../Ajax/php/project.php',{action:'list'},function(r){if(r.status==='success') (r.data||[]).forEach(p=>{document.getElementById('bulkProject').add(new Option(p.name,p.id));document.getElementById('attProject').add(new Option(p.name,p.id));document.getElementById('reportProject').add(new Option(p.name,p.id));});});
-    document.getElementById('saveBulkAttendance').onclick=saveBulkAttendance;
+    $.get('../../Ajax/php/project.php',{action:'list'},function(r){if(r.status==='success') (r.data||[]).forEach(p=>{document.getElementById('attProject').add(new Option(p.name,p.id));document.getElementById('reportProject').add(new Option(p.name,p.id));});});
     document.getElementById('loadLabourReport').onclick=loadLabourReport;
     document.getElementById('labourGroup').onchange=renderLabourGroups;
     const requestedProject=new URLSearchParams(location.search).get('project_id');if(requestedProject){const pick=()=>{const select=document.getElementById('reportProject');if([...select.options].some(x=>x.value===requestedProject)){select.value=requestedProject;loadLabourReport();}else setTimeout(pick,150)};pick();}
@@ -26,16 +25,10 @@ function loadAttendanceGrid() {
     });
 }
 
+let employeeRates={};
 function renderBulk(employees) {
-    const tbody=document.getElementById('bulkAttendanceRows');tbody.innerHTML='';
+    employeeRates={};employees.forEach(emp=>{employeeRates[emp.id]={daily_rate:emp.daily_rate??(emp.salary_type==='daily'?emp.rate:0),ot_rate:emp.ot_rate??0};});
     const sel=document.getElementById('reportEmployee');sel.innerHTML='<option value="">All employees</option>';employees.forEach(emp=>sel.add(new Option(emp.name,emp.id)));
-    employees.forEach(emp=>{const tr=document.createElement('tr');tr.dataset.id=emp.id;tr.innerHTML=`<td></td><td><select class="form-select bulk-status"><option value="">Skip</option><option value="present">Full day</option><option value="half_day">Half day</option><option value="absent">Absent</option></select></td><td><input type="number" class="form-control bulk-rate" min="0" step="0.01"></td><td><input type="number" class="form-control bulk-hours" min="0" max="24" step="0.5" value="0"></td><td><input type="number" class="form-control bulk-ot-rate" min="0" step="0.01"></td><td><input class="form-control bulk-notes"></td>`;tr.cells[0].textContent=emp.name;tr.querySelector('.bulk-rate').value=emp.daily_rate??(emp.salary_type==='daily'?emp.rate:0);tr.querySelector('.bulk-ot-rate').value=emp.ot_rate??0;tbody.appendChild(tr);});
-}
-function saveBulkAttendance() {
-    const project=document.getElementById('bulkProject').value;
-    const entries=[...document.querySelectorAll('#bulkAttendanceRows tr')].filter(tr=>tr.querySelector('.bulk-status').value).map(tr=>({employee_id:tr.dataset.id,project_id:project,status:tr.querySelector('.bulk-status').value,daily_rate:tr.querySelector('.bulk-rate').value,ot_hours:tr.querySelector('.bulk-hours').value,ot_rate:tr.querySelector('.bulk-ot-rate').value,notes:tr.querySelector('.bulk-notes').value}));
-    if (!entries.length || (entries.some(e=>e.status!=='absent')&&!project)) {showAlert('error','Select a project and employees');return;}
-    $.post('../../Ajax/php/attendance.php',{action:'batch',date:document.getElementById('bulkDate').value,entries:JSON.stringify(entries)},r=>{if(r.status==='success'){showAlert('success',r.message);loadAttendanceGrid();}else showAlert('error',r.message);}).fail(x=>showAlert('error',x.responseJSON?.message||'Could not save attendance'));
 }
 let labourRows=[];
 function renderLabourGroups() {
@@ -101,9 +94,9 @@ function openModal(empId, empName, dateStr, currentStatus, otHours = 0) {
     document.getElementById('attDate').value = dateStr;
     document.getElementById('attModalDate').textContent = `${empName} - ${dateStr}`;
     document.getElementById('attOtHours').value = otHours;
-    const emp=[...document.querySelectorAll('#bulkAttendanceRows tr')].find(tr=>tr.dataset.id==empId);
-    document.getElementById('attDailyRate').value=emp?.querySelector('.bulk-rate').value||0;
-    document.getElementById('attOtRate').value=emp?.querySelector('.bulk-ot-rate').value||0;
+    const emp=employeeRates[empId];
+    document.getElementById('attDailyRate').value=emp?.daily_rate||0;
+    document.getElementById('attOtRate').value=emp?.ot_rate||0;
     
     if(!attendanceModal) {
         attendanceModal = new bootstrap.Modal(document.getElementById('attendanceModal'));
