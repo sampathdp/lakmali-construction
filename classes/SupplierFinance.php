@@ -112,6 +112,7 @@ class SupplierFinance
         $status = $method === 'cheque' ? 'Issued' : 'Realized';
         $this->pdo->beginTransaction();
         try {
+            if ($method === 'cheque' && $this->one('SELECT id FROM supplier_payments WHERE company_id=? AND cheque_number=? LIMIT 1',[$this->company,$cheque])) throw new InvalidArgumentException('Cheque number already used.');
             $p = $this->one('SELECT * FROM material_purchases WHERE id=? AND company_id=? FOR UPDATE',[$purchaseId,$this->company]);
             if (!$p) throw new InvalidArgumentException('Purchase not found.');
             $reserved = $this->one("SELECT COALESCE(SUM(amount),0) total FROM supplier_payments WHERE material_purchase_id=? AND company_id=? AND status IN ('Issued','Pending')",[$purchaseId,$this->company]);
@@ -122,6 +123,41 @@ class SupplierFinance
             if ($status === 'Realized') $this->deduct($purchaseId,$amount);
             $this->pdo->commit();
             return $id;
+        } catch (Throwable $e) { $this->pdo->rollBack(); throw $e; }
+    }
+
+    public function chequeMulti($input)
+    {
+        $allocs = json_decode($input['allocations'] ?? '[]', true);
+        $date = $this->date($input['payment_date'] ?? '');
+        $key = trim((string)($input['request_key'] ?? ''));
+        $cheque = trim((string)($input['cheque_number'] ?? ''));
+        $type = $input['cheque_type'] ?? '';
+        $chequeDate = $this->date($input['cheque_date'] ?? '');
+        $expected = $this->date($input['expected_realization_date'] ?? '');
+        if (!preg_match('/^[a-f0-9]{32}$/', $key) || !is_array($allocs) || !$allocs || count($allocs) > 50) throw new InvalidArgumentException('Select at least one invoice.');
+        if ($cheque === '' || strlen($cheque) > 100 || !in_array($type,['cash','post_dated'],true)) throw new InvalidArgumentException('Cheque details required.');
+        $this->pdo->beginTransaction();
+        try {
+            if ($this->one('SELECT id FROM supplier_payments WHERE company_id=? AND cheque_number=? LIMIT 1',[$this->company,$cheque])) throw new InvalidArgumentException('Cheque number already used.');
+            $seen = []; $supplier = null; $ids = [];
+            $ins = $this->pdo->prepare("INSERT INTO supplier_payments (company_id,material_purchase_id,amount,payment_date,notes,payment_method,cheque_number,cheque_date,cheque_type,expected_realization_date,status,request_key) VALUES (?,?,?,?,?,'cheque',?,?,?,?,'Issued',?)");
+            foreach ($allocs as $a) {
+                $pid = (int)($a['purchase_id'] ?? 0);
+                $amount = $this->money($a['amount'] ?? 0);
+                if (!$pid || isset($seen[$pid])) throw new InvalidArgumentException('Duplicate or invalid invoice.');
+                $seen[$pid] = true;
+                $p = $this->one('SELECT * FROM material_purchases WHERE id=? AND company_id=? FOR UPDATE',[$pid,$this->company]);
+                if (!$p) throw new InvalidArgumentException('Purchase not found.');
+                if ($supplier !== null && (int)$p['supplier_id'] !== $supplier) throw new InvalidArgumentException('All invoices on one cheque must belong to the same supplier.');
+                $supplier = (int)$p['supplier_id'];
+                $reserved = $this->one("SELECT COALESCE(SUM(amount),0) total FROM supplier_payments WHERE material_purchase_id=? AND company_id=? AND status IN ('Issued','Pending')",[$pid,$this->company]);
+                if ($amount > round((float)$p['pending_amount'] - (float)$reserved['total'],2)) throw new InvalidArgumentException('Amount exceeds available balance on invoice '.$p['invoice_number'].'.');
+                $ins->execute([$this->company,$pid,$amount,$date,trim((string)($input['notes']??'')),$cheque,$chequeDate,$type,$expected,md5($key.'|'.$pid)]);
+                $ids[] = (int)$this->pdo->lastInsertId();
+            }
+            $this->pdo->commit();
+            return $ids;
         } catch (Throwable $e) { $this->pdo->rollBack(); throw $e; }
     }
 
@@ -139,13 +175,18 @@ class SupplierFinance
         try {
             $pay=$this->one('SELECT * FROM supplier_payments WHERE id=? AND company_id=? FOR UPDATE',[(int)$id,$this->company]);
             if (!$pay || $pay['payment_method'] !== 'cheque' || !in_array($pay['status'],['Issued','Pending'],true)) throw new InvalidArgumentException('Cheque cannot be changed.');
-            if ($status === 'Realized') {
-                $date=$this->date($date);
-                $this->one('SELECT id FROM material_purchases WHERE id=? AND company_id=? FOR UPDATE',[$pay['material_purchase_id'],$this->company]);
-                $this->deduct($pay['material_purchase_id'],(float)$pay['amount']);
-            }
+            $g=$this->pdo->prepare("SELECT * FROM supplier_payments WHERE company_id=? AND payment_method='cheque' AND cheque_number=? AND status IN ('Issued','Pending') FOR UPDATE");
+            $g->execute([$this->company,$pay['cheque_number']]);
+            $group=$g->fetchAll(PDO::FETCH_ASSOC);
+            if ($status === 'Realized') $date=$this->date($date);
             $q=$this->pdo->prepare('UPDATE supplier_payments SET status=?, actual_realization_date=? WHERE id=? AND company_id=?');
-            $q->execute([$status,$status==='Realized'?$date:null,$id,$this->company]);
+            foreach ($group as $row) {
+                if ($status === 'Realized') {
+                    $this->one('SELECT id FROM material_purchases WHERE id=? AND company_id=? FOR UPDATE',[$row['material_purchase_id'],$this->company]);
+                    $this->deduct($row['material_purchase_id'],(float)$row['amount']);
+                }
+                $q->execute([$status,$status==='Realized'?$date:null,$row['id'],$this->company]);
+            }
             $this->pdo->commit();
         } catch (Throwable $e) { $this->pdo->rollBack(); throw $e; }
     }

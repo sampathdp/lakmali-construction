@@ -287,37 +287,58 @@ $(document).ready(function () {
       });
   });
 
-  // --- ADD CHEQUE TO PURCHASE INVOICE ---
-  let chequeKey = requestKey(), chequePurchases = {};
+  // --- ADD CHEQUE TO PURCHASE INVOICE(S) ---
+  let chequeKey = requestKey();
+
+  function updateChequeTotal() {
+    let total = 0;
+    $("#chq_invoice_rows tr").each(function () { if ($(this).find(".chq-pick").prop("checked")) total += parseFloat($(this).find(".chq-amt").val()) || 0; });
+    $("#chq_total").val(total.toFixed(2));
+  }
 
   $("#openChequeBtn").on("click", function () {
     $.get("../../Ajax/php/material_purchase.php", { action: "list_by_project", project_id: currentProjectId }, function (res) {
-      const sel = $("#chq_purchase_id").empty().append('<option value="">Select invoice</option>');
-      chequePurchases = {};
-      (res.data || []).filter(p => parseFloat(p.pending_amount) > 0).forEach(p => {
-        chequePurchases[p.id] = p;
-        sel.append($("<option>").val(p.id).text(`${p.invoice_number} - ${p.supplier_name} (${p.purchase_date}) - Pending Rs. ${parseFloat(p.pending_amount).toFixed(2)}`));
+      const body = $("#chq_invoice_rows").empty();
+      const list = (res.data || []).filter(p => parseFloat(p.pending_amount) > 0);
+      if (!list.length) { showAlert("error", "No invoices with a pending balance"); return; }
+      list.forEach(p => {
+        const pending = parseFloat(p.pending_amount).toFixed(2);
+        const tr = $("<tr>").attr({ "data-id": p.id, "data-supplier": p.supplier_id });
+        tr.append($("<td>").append($('<input type="checkbox" class="form-check-input chq-pick">')));
+        tr.append($("<td>").text(p.invoice_number + " (" + p.purchase_date + ")"));
+        tr.append($("<td>").text(p.supplier_name));
+        tr.append($('<td class="text-end">').text(pending));
+        tr.append($("<td>").append($('<input type="number" step="0.01" min="0.01" class="form-control form-control-sm chq-amt" disabled>').attr("max", pending).val(pending)));
+        body.append(tr);
       });
-      if (!Object.keys(chequePurchases).length) { showAlert("error", "No invoices with a pending balance"); return; }
+      updateChequeTotal();
       document.getElementById("chq_payment_date").valueAsDate = new Date();
       $("#addChequeModal").modal("show");
     }).fail(() => showAlert("error", "Failed to load invoices"));
   });
 
-  $("#chq_purchase_id").on("change", function () {
-    const p = chequePurchases[this.value];
-    const pending = p ? parseFloat(p.pending_amount).toFixed(2) : "0.00";
-    $("#chq_pending").text(pending);
-    $("#chq_amount").attr("max", pending).val(p ? pending : "");
+  $(document).on("change", ".chq-pick", function () {
+    const tr = $(this).closest("tr");
+    tr.find(".chq-amt").prop("disabled", !this.checked);
+    updateChequeTotal();
   });
+  $(document).on("input", ".chq-amt", updateChequeTotal);
 
   $("#addChequeForm").on("submit", function (e) {
     e.preventDefault();
+    const allocations = [], suppliers = new Set();
+    $("#chq_invoice_rows tr").each(function () {
+      if (!$(this).find(".chq-pick").prop("checked")) return;
+      allocations.push({ purchase_id: $(this).data("id"), amount: $(this).find(".chq-amt").val() });
+      suppliers.add(String($(this).data("supplier")));
+    });
+    if (!allocations.length) return showAlert("error", "Select at least one invoice");
+    if (suppliers.size > 1) return showAlert("error", "All invoices on one cheque must belong to the same supplier");
     const btn = $("#saveChequeBtn"), label = btn.html();
     btn.prop("disabled", true).html('<span class="spinner-border spinner-border-sm me-1"></span> Saving...');
     $.post("../../Ajax/php/supplier_payment.php", {
-      action: "create", material_purchase_id: $("#chq_purchase_id").val(), amount: $("#chq_amount").val(),
-      payment_date: $("#chq_payment_date").val(), notes: $("#chq_notes").val(), payment_method: "cheque",
+      action: "create_multi", allocations: JSON.stringify(allocations),
+      payment_date: $("#chq_payment_date").val(), notes: $("#chq_notes").val(),
       cheque_number: $("#chq_number").val(), cheque_type: $("#chq_type").val(), cheque_date: $("#chq_date").val(),
       expected_realization_date: $("#chq_expected").val(), request_key: chequeKey
     }, function (res) {
@@ -330,7 +351,7 @@ $(document).ready(function () {
     }).fail(xhr => showAlert("error", xhr.responseJSON?.message || "An error occurred")).always(() => btn.prop("disabled", false).html(label));
   });
 
-  $("#addChequeModal").on("hidden.bs.modal", function () { this.querySelector("form").reset(); $("#chq_pending").text("0.00"); });
+  $("#addChequeModal").on("hidden.bs.modal", function () { this.querySelector("form").reset(); $("#chq_invoice_rows").empty(); $("#chq_total").val("0.00"); });
 
   $("#paymentModal").on("hidden.bs.modal", function () {
     const form = $("#paymentForm");

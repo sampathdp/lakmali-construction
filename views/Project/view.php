@@ -598,9 +598,9 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                     </div>
                     <div class="modal-body p-4">
                         <div class="row g-3">
-                            <div class="col-12"><label class="form-label">Purchase invoice <span class="text-danger">*</span></label><select id="chq_purchase_id" class="form-select" required><option value="">Select invoice</option></select></div>
-                            <div class="col-12"><div class="alert alert-warning mb-0 py-2">Pending balance: Rs. <strong id="chq_pending">0.00</strong></div></div>
-                            <div class="col-md-6"><label class="form-label">Cheque amount (Rs.) <span class="text-danger">*</span></label><input type="number" step="0.01" min="0.01" id="chq_amount" class="form-control" required></div>
+                            <div class="col-12"><label class="form-label">Purchase invoices <span class="text-danger">*</span> <small class="text-muted">(select one or more, same supplier)</small></label>
+                                <div class="table-responsive border rounded" style="max-height:240px;overflow:auto"><table class="table table-sm align-middle mb-0"><thead class="table-light"><tr><th style="width:34px"></th><th>Invoice</th><th>Supplier</th><th class="text-end">Pending</th><th style="width:130px">Cheque amount</th></tr></thead><tbody id="chq_invoice_rows"></tbody></table></div></div>
+                            <div class="col-md-6"><label class="form-label">Total cheque amount (Rs.)</label><input id="chq_total" class="form-control fw-bold text-success bg-light" readonly value="0.00"></div>
                             <div class="col-md-6"><label class="form-label">Date <span class="text-danger">*</span></label><input type="date" id="chq_payment_date" class="form-control" required></div>
                             <div class="col-md-6"><label class="form-label">Cheque number <span class="text-danger">*</span></label><input id="chq_number" class="form-control" required></div>
                             <div class="col-md-6"><label class="form-label">Cheque type</label><select id="chq_type" class="form-select"><option value="cash">Cash cheque</option><option value="post_dated">Post dated cheque</option></select></div>
