@@ -7,7 +7,7 @@ try {
     $service = new SupplierFinance();
     $action = $_POST['action'] ?? $_GET['action'] ?? '';
     if ($action === 'create') {
-        requirePagePermission('Add');
+        requirePagePermission('Create');
         $id = $service->purchase($_POST, $_FILES['invoice_file'] ?? null);
         AuditLog::logCreate($_SESSION['company_id']??1,'material_purchases',$id,'Supplier purchase invoice recorded');
         echo json_encode(['status'=>'success','id'=>$id,'message'=>'Invoice recorded.']);

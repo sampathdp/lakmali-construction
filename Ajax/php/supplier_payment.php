@@ -7,7 +7,7 @@ try {
     $service=new SupplierFinance();
     $action=$_POST['action']??$_GET['action']??'';
     if ($action==='create') {
-        requirePagePermission('Add');
+        requirePagePermission('Create');
         $id=$service->payment($_POST);AuditLog::logCreate($_SESSION['company_id']??1,'supplier_payments',$id,'Supplier payment recorded');
         echo json_encode(['status'=>'success','id'=>$id,'message'=>'Payment recorded.']);
     } elseif ($action==='status') {
