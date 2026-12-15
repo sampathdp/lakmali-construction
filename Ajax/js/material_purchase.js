@@ -287,6 +287,51 @@ $(document).ready(function () {
       });
   });
 
+  // --- ADD CHEQUE TO PURCHASE INVOICE ---
+  let chequeKey = requestKey(), chequePurchases = {};
+
+  $("#openChequeBtn").on("click", function () {
+    $.get("../../Ajax/php/material_purchase.php", { action: "list_by_project", project_id: currentProjectId }, function (res) {
+      const sel = $("#chq_purchase_id").empty().append('<option value="">Select invoice</option>');
+      chequePurchases = {};
+      (res.data || []).filter(p => parseFloat(p.pending_amount) > 0).forEach(p => {
+        chequePurchases[p.id] = p;
+        sel.append($("<option>").val(p.id).text(`${p.invoice_number} - ${p.supplier_name} (${p.purchase_date}) - Pending Rs. ${parseFloat(p.pending_amount).toFixed(2)}`));
+      });
+      if (!Object.keys(chequePurchases).length) { showAlert("error", "No invoices with a pending balance"); return; }
+      document.getElementById("chq_payment_date").valueAsDate = new Date();
+      $("#addChequeModal").modal("show");
+    }).fail(() => showAlert("error", "Failed to load invoices"));
+  });
+
+  $("#chq_purchase_id").on("change", function () {
+    const p = chequePurchases[this.value];
+    const pending = p ? parseFloat(p.pending_amount).toFixed(2) : "0.00";
+    $("#chq_pending").text(pending);
+    $("#chq_amount").attr("max", pending).val(p ? pending : "");
+  });
+
+  $("#addChequeForm").on("submit", function (e) {
+    e.preventDefault();
+    const btn = $("#saveChequeBtn"), label = btn.html();
+    btn.prop("disabled", true).html('<span class="spinner-border spinner-border-sm me-1"></span> Saving...');
+    $.post("../../Ajax/php/supplier_payment.php", {
+      action: "create", material_purchase_id: $("#chq_purchase_id").val(), amount: $("#chq_amount").val(),
+      payment_date: $("#chq_payment_date").val(), notes: $("#chq_notes").val(), payment_method: "cheque",
+      cheque_number: $("#chq_number").val(), cheque_type: $("#chq_type").val(), cheque_date: $("#chq_date").val(),
+      expected_realization_date: $("#chq_expected").val(), request_key: chequeKey
+    }, function (res) {
+      if (res.status === "success") {
+        showAlert("success", res.message || "Cheque added");
+        chequeKey = requestKey();
+        $("#addChequeModal").modal("hide");
+        purchasesTable.ajax.reload();
+      } else showAlert("error", res.message || "An error occurred");
+    }).fail(xhr => showAlert("error", xhr.responseJSON?.message || "An error occurred")).always(() => btn.prop("disabled", false).html(label));
+  });
+
+  $("#addChequeModal").on("hidden.bs.modal", function () { this.querySelector("form").reset(); $("#chq_pending").text("0.00"); });
+
   $("#paymentModal").on("hidden.bs.modal", function () {
     const form = $("#paymentForm");
     form[0].reset();
