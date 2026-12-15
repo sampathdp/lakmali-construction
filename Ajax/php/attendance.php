@@ -21,6 +21,12 @@ try {
         $grid = $attendance->getMonthlyAttendance($companyId, $month, $year);
         echo json_encode(['status' => 'success', 'data' => $grid]);
     } 
+    elseif ($action === 'advance') {
+        requirePagePermission('Edit');
+        $advanceId=(new LabourFinance())->advance($_POST);
+        AuditLog::logCreate($companyId,'employee_advances',$advanceId,'Employee advance recorded');
+        echo json_encode(['status'=>'success','message'=>'Advance saved']);
+    }
     elseif ($action === 'mark' || $action === 'batch') {
         requirePagePermission('Edit');
         $entries=$action==='batch' ? json_decode($_POST['entries']??'[]',true) : [[

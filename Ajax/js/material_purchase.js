@@ -34,6 +34,7 @@ $(document).ready(function () {
   });
   $(document).on("click", ".remove-item", function () { $(this).closest(".extra-item").remove(); calculatePurchaseTotals(); });
   $(document).on("input", ".extra-item input", calculatePurchaseTotals);
+  $("#purchase_payment_method").on("change", function () { $("#purchaseChequeFields").toggleClass("d-none", this.value !== "cheque"); });
   $("#payment_method").on("change", function () { $("#chequeFields").toggleClass("d-none", this.value !== "cheque"); });
   // Initialize DataTable
   const purchasesTable = $("#purchasesTable").DataTable({
@@ -160,7 +161,7 @@ $(document).ready(function () {
     const items = [{ description: $("#purchase_material_name").val(), quantity: $("#purchase_quantity").val(), unit: $("#purchase_unit").val(), unit_price: $("#purchase_unit_price").val() }];
     $(".extra-item").each(function () { items.push({description: $(this).find(".item-name").val(), quantity: $(this).find(".item-qty").val(), unit: $(this).find(".item-unit").val(), unit_price: $(this).find(".item-price").val()}); });
     const formData = new FormData();
-    Object.entries({action:"create", project_id:currentProjectId, supplier_id:$("#purchase_supplier_id").val(), invoice_number:$("#purchase_invoice_number").val(), purchase_date:$("#purchase_date").val(), advance_paid:$("#purchase_advance_paid").val(), payment_method:$("#purchase_payment_method").val(), notes:$("#purchase_notes").val(), items:JSON.stringify(items), request_key:purchaseKey}).forEach(([k,v]) => formData.append(k,v));
+    Object.entries({action:"create", project_id:currentProjectId, supplier_id:$("#purchase_supplier_id").val(), invoice_number:$("#purchase_invoice_number").val(), purchase_date:$("#purchase_date").val(), advance_paid:$("#purchase_advance_paid").val(), payment_method:$("#purchase_payment_method").val(), cheque_number:$("#purchase_cheque_number").val(), cheque_type:$("#purchase_cheque_type").val(), cheque_date:$("#purchase_cheque_date").val(), expected_realization_date:$("#purchase_expected_realization_date").val(), notes:$("#purchase_notes").val(), items:JSON.stringify(items), request_key:purchaseKey}).forEach(([k,v]) => formData.append(k,v));
     const file = $("#purchase_invoice_file")[0].files[0]; if (file) formData.append("invoice_file",file);
 
     $.ajax({
@@ -180,6 +181,7 @@ $(document).ready(function () {
           $("#purchaseForm").removeClass("was-validated");
           $("#purchase_id").val("");
           $("#purchase_total_amount, #purchase_pending_amount").val("0.00");
+          $("#purchaseChequeFields").addClass("d-none");
         } else {
           showAlert("error", response.message || "An error occurred");
         }
@@ -200,6 +202,7 @@ $(document).ready(function () {
     const form = $("#purchaseForm");
     form[0].reset();
     form.removeClass("was-validated");
+    $("#purchaseChequeFields").addClass("d-none");
     $("#purchase_id").val("");
     $("#purchase_total_amount, #purchase_pending_amount").val("0.00");
     $("#purchaseModalLabel").html('<i class="fas fa-plus-circle me-2"></i>Record Material Purchase');

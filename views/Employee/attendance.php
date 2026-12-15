@@ -88,7 +88,7 @@ $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $month, $year);
                         </div>
                     </div>
 
-                    <div class="data-card mb-3 p-3"><h5>Labour report</h5><div class="row g-2"><div class="col-md-2"><input type="date" id="reportFrom" class="form-control" value="<?= date('Y-m-01') ?>"></div><div class="col-md-2"><input type="date" id="reportTo" class="form-control" value="<?= date('Y-m-t') ?>"></div><div class="col-md-3"><select id="reportProject" class="form-select"><option value="">All projects</option></select></div><div class="col-md-3"><select id="reportEmployee" class="form-select"><option value="">All employees</option></select></div><div class="col-md-2"><button id="loadLabourReport" class="btn btn-primary">Show</button></div></div><div class="mt-2"><label>Group totals by </label><select id="labourGroup" class="form-select form-select-sm d-inline-block w-auto"><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option><option value="employee">Employee</option><option value="project">Project</option></select></div><div id="labourGrouped" class="mt-2"></div><p class="mt-2">Total labour cost: Rs. <strong id="reportTotal">0.00</strong></p><div class="table-responsive"><table class="table"><thead><tr><th>Date</th><th>Employee</th><th>Project</th><th>Type</th><th>Rate</th><th>OT</th><th>Cost</th></tr></thead><tbody id="labourReportRows"></tbody></table></div></div>
+                    <div class="data-card mb-3 p-3"><h5>Labour report</h5><div class="row g-2"><div class="col-md-2"><input type="date" id="reportFrom" class="form-control" value="<?= sprintf('%04d-%02d-01',$year,$month) ?>"></div><div class="col-md-2"><input type="date" id="reportTo" class="form-control" value="<?= sprintf('%04d-%02d-%02d',$year,$month,$daysInMonth) ?>"></div><div class="col-md-3"><select id="reportProject" class="form-select"><option value="">All projects</option></select></div><div class="col-md-3"><select id="reportEmployee" class="form-select"><option value="">All employees</option></select></div><div class="col-md-2"><button id="loadLabourReport" class="btn btn-primary">Show</button></div></div><div class="mt-2"><label>Group totals by </label><select id="labourGroup" class="form-select form-select-sm d-inline-block w-auto"><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option><option value="employee">Employee</option><option value="project">Project</option></select></div><div id="labourGrouped" class="mt-2"></div><p class="mt-2">Total labour cost: Rs. <strong id="reportTotal">0.00</strong></p><div class="table-responsive"><table class="table"><thead><tr><th>Date</th><th>Employee</th><th>Project</th><th>Type</th><th>Rate</th><th>OT</th><th>Cost</th></tr></thead><tbody id="labourReportRows"></tbody></table></div></div>
                     <div class="data-card">
                         <div class="data-card-body p-0 table-responsive">
                             <table class="table attendance-table table-bordered mb-0">
@@ -113,35 +113,39 @@ $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $month, $year);
 
     <!-- Attendance Modal -->
     <div class="modal fade" id="attendanceModal" tabindex="-1">
-        <div class="modal-dialog modal-sm">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
-                <div class="modal-header border-0 pb-0">
+                <div class="modal-header">
                     <h5 class="modal-title">Mark Attendance</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <div class="modal-body text-center">
-                    <p id="attModalDate" class="text-muted mb-3"></p>
+                <div class="modal-body">
+                    <p id="attModalDate" class="text-muted text-center mb-3 fs-5"></p>
                     <input type="hidden" id="attEmpId">
                     <input type="hidden" id="attDate">
-                    
-                    <div class="d-grid gap-2">
-                        <div class="mb-3 text-start"><label>Project</label><select id="attProject" class="form-select"><option value="">Select project</option></select></div>
-                        <div class="mb-3 text-start"><label>Daily rate</label><input id="attDailyRate" type="number" step="0.01" min="0" class="form-control"></div>
-                        <div class="mb-3 text-start"><label>OT rate</label><input id="attOtRate" type="number" step="0.01" min="0" class="form-control"></div>
-                        <div class="mb-3 text-start"><label>Remarks</label><input id="attNotes" class="form-control"></div>
-                        <div class="mb-3 text-start">
-                            <label for="attOtHours" class="form-label">OT Hours</label>
-                            <input type="number" step="0.5" min="0" class="form-control" id="attOtHours" value="0">
+                    <div class="row g-4">
+                        <div class="col-md-7">
+                            <h6 class="fw-bold mb-3">Attendance</h6>
+                            <div class="row g-3">
+                                <div class="col-md-12"><label class="form-label">Project</label><select id="attProject" class="form-select"><option value="">Select project</option></select></div>
+                                <div class="col-md-4"><label class="form-label">Daily rate</label><input id="attDailyRate" type="number" step="0.01" min="0" class="form-control"></div>
+                                <div class="col-md-4"><label class="form-label">OT rate</label><input id="attOtRate" type="number" step="0.01" min="0" class="form-control"></div>
+                                <div class="col-md-4"><label for="attOtHours" class="form-label">OT Hours</label><input type="number" step="0.5" min="0" class="form-control" id="attOtHours" value="0"></div>
+                                <div class="col-md-12"><label class="form-label">Remarks</label><input id="attNotes" class="form-control"></div>
+                                <div class="col-md-4 d-grid"><button type="button" class="btn btn-outline-success" onclick="saveAttendance('present')"><i class="fas fa-check-circle me-2"></i> Present</button></div>
+                                <div class="col-md-4 d-grid"><button type="button" class="btn btn-outline-warning" onclick="saveAttendance('half_day')"><i class="fas fa-adjust me-2"></i> Half Day</button></div>
+                                <div class="col-md-4 d-grid"><button type="button" class="btn btn-outline-danger" onclick="saveAttendance('absent')"><i class="fas fa-times-circle me-2"></i> Absent</button></div>
+                            </div>
                         </div>
-                        <button type="button" class="btn btn-outline-success" onclick="saveAttendance('present')">
-                            <i class="fas fa-check-circle me-2"></i> Present
-                        </button>
-                        <button type="button" class="btn btn-outline-warning" onclick="saveAttendance('half_day')">
-                            <i class="fas fa-adjust me-2"></i> Half Day
-                        </button>
-                        <button type="button" class="btn btn-outline-danger" onclick="saveAttendance('absent')">
-                            <i class="fas fa-times-circle me-2"></i> Absent
-                        </button>
+                        <div class="col-md-5">
+                            <h6 class="fw-bold mb-3">Give advance</h6>
+                            <div class="row g-3">
+                                <div class="col-md-6"><label class="form-label">Advance amount</label><input id="advAmount" type="number" step="0.01" min="0" class="form-control" placeholder="0.00"></div>
+                                <div class="col-md-6"><label class="form-label">Payment method</label><select id="advMethod" class="form-select"><option value="cash">Cash</option><option value="bank">Bank</option></select></div>
+                                <div class="col-md-12"><label class="form-label">Reference</label><input id="advRef" class="form-control"></div>
+                                <div class="col-md-12 d-grid"><button type="button" class="btn btn-outline-primary" onclick="saveAdvance()"><i class="fas fa-hand-holding-usd me-2"></i> Save Advance</button></div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

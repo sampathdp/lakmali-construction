@@ -565,7 +565,8 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                                 <input type="text" class="form-control fw-bold text-danger bg-light" id="purchase_pending_amount" readonly value="0.00">
                             </div>
                             
-                            <div class="col-md-6"><label class="form-label">Payment method</label><select id="purchase_payment_method" class="form-select"><option value="cash">Cash</option><option value="bank">Bank</option></select></div>
+                            <div class="col-md-6"><label class="form-label">Payment method</label><select id="purchase_payment_method" class="form-select"><option value="cash">Cash</option><option value="bank">Bank</option><option value="cheque">Cheque</option></select></div>
+                            <div id="purchaseChequeFields" class="col-12 d-none"><div class="row g-2"><div class="col-md-6"><label class="form-label">Cheque number</label><input id="purchase_cheque_number" class="form-control"></div><div class="col-md-6"><label class="form-label">Cheque type</label><select id="purchase_cheque_type" class="form-select"><option value="cash">Cash cheque</option><option value="post_dated">Post dated cheque</option></select></div><div class="col-md-6"><label class="form-label">Cheque date</label><input type="date" id="purchase_cheque_date" class="form-control"></div><div class="col-md-6"><label class="form-label">Expected realization</label><input type="date" id="purchase_expected_realization_date" class="form-control"></div></div></div>
                             <div class="col-md-12">
                                 <label for="purchase_notes" class="form-label">Remarks</label>
                                 <textarea class="form-control" id="purchase_notes" rows="2" placeholder="Optional notes..."></textarea>

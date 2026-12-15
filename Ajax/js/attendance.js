@@ -70,7 +70,7 @@ function renderGrid(employees) {
             
             let td = document.createElement('td');
             td.className = 'attendance-cell';
-            td.onclick = () => openModal(emp.id, emp.name, dateStr, status, otHours);
+            td.onclick = () => openModal(emp.id, emp.name, dateStr, status, otHours, attObj);
             
             if(status === 'present') {
                 td.innerHTML = '<i class="fas fa-check att-present"></i>';
@@ -89,14 +89,19 @@ function renderGrid(employees) {
 
 let attendanceModal;
 
-function openModal(empId, empName, dateStr, currentStatus, otHours = 0) {
+function openModal(empId, empName, dateStr, currentStatus, otHours = 0, rec = {}) {
     document.getElementById('attEmpId').value = empId;
     document.getElementById('attDate').value = dateStr;
     document.getElementById('attModalDate').textContent = `${empName} - ${dateStr}`;
     document.getElementById('attOtHours').value = otHours;
+    ['advAmount','advRef'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('advMethod').value='cash';
     const emp=employeeRates[empId];
-    document.getElementById('attDailyRate').value=emp?.daily_rate||0;
-    document.getElementById('attOtRate').value=emp?.ot_rate||0;
+    const has = rec && rec.status && rec.status !== 'none';
+    document.getElementById('attDailyRate').value=(has && rec.daily_rate!=null ? rec.daily_rate : emp?.daily_rate)||0;
+    document.getElementById('attOtRate').value=(has && rec.ot_rate!=null ? rec.ot_rate : emp?.ot_rate)||0;
+    document.getElementById('attProject').value=(has && rec.project_id) ? String(rec.project_id) : '';
+    document.getElementById('attNotes').value=has ? (rec.notes||'') : '';
     
     if(!attendanceModal) {
         attendanceModal = new bootstrap.Modal(document.getElementById('attendanceModal'));
@@ -133,6 +138,43 @@ function saveAttendance(status) {
         },
         error: function() {
             showAlert('error', 'Failed to save attendance');
+        }
+    });
+}
+
+
+function newAdvanceKey() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2,'0')).join('');
+}
+
+function saveAdvance() {
+    const amount = parseFloat(document.getElementById('advAmount').value);
+    if (!(amount > 0)) { showAlert('error', 'Enter advance amount'); return; }
+    $.ajax({
+        url: '../../Ajax/php/attendance.php',
+        type: 'POST',
+        data: {
+            action: 'advance',
+            employee_id: document.getElementById('attEmpId').value,
+            date: document.getElementById('attDate').value,
+            amount: amount,
+            payment_method: document.getElementById('advMethod').value,
+            reference_number: document.getElementById('advRef').value,
+            notes: document.getElementById('attNotes').value,
+            request_key: newAdvanceKey(),
+            csrf_token: document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+        },
+        success: function(res) {
+            if (res.status === 'success') {
+                document.getElementById('advAmount').value = '';
+                document.getElementById('advRef').value = '';
+                showAlert('success', 'Advance saved');
+            } else {
+                showAlert('error', res.message);
+            }
+        },
+        error: function(xhr) {
+            showAlert('error', xhr.responseJSON?.message || 'Failed to save advance');
         }
     });
 }

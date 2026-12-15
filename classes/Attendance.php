@@ -14,7 +14,7 @@ class Attendance {
     }
 
     public function getMonthlyAttendance($companyId, $month, $year) {
-        $query = "SELECT e.id as employee_id, e.name as employee_name, e.daily_rate, e.rate, e.salary_type, e.ot_rate, a.date, a.status, a.ot_hours, a.project_id, a.total_cost
+        $query = "SELECT e.id as employee_id, e.name as employee_name, e.daily_rate, e.rate, e.salary_type, e.ot_rate, a.date, a.status, a.ot_hours, a.project_id, a.total_cost, a.daily_rate AS att_daily_rate, a.ot_rate AS att_ot_rate, a.notes
                   FROM employees e
                   LEFT JOIN employee_attendance a ON e.id = a.employee_id AND a.company_id=e.company_id
                         AND MONTH(a.date) = ? AND YEAR(a.date) = ?
@@ -44,7 +44,10 @@ class Attendance {
                     'status' => $row['status'],
                     'ot_hours' => $row['ot_hours'],
                     'project_id' => $row['project_id'],
-                    'total_cost' => $row['total_cost']
+                    'total_cost' => $row['total_cost'],
+                    'daily_rate' => $row['att_daily_rate'],
+                    'ot_rate' => $row['att_ot_rate'],
+                    'notes' => $row['notes']
                 ];
             }
         }

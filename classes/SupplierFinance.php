@@ -42,7 +42,15 @@ class SupplierFinance
         $date = $this->date($input['purchase_date'] ?? '');
         $paid = $this->money($input['advance_paid'] ?? 0, true);
         $method = $paid > 0 ? trim((string)($input['payment_method'] ?? '')) : null;
-        if ($paid > 0 && !in_array($method, ['cash', 'bank'], true)) throw new InvalidArgumentException('Select cash or bank for the amount paid.');
+        if ($paid > 0 && !in_array($method, ['cash', 'bank', 'cheque'], true)) throw new InvalidArgumentException('Select cash, bank or cheque for the amount paid.');
+        $isCheque = $paid > 0 && $method === 'cheque';
+        if ($isCheque) {
+            $chequeNo = trim((string)($input['cheque_number'] ?? ''));
+            $chequeType = $input['cheque_type'] ?? '';
+            $chequeDate = $this->date($input['cheque_date'] ?? '');
+            $expected = $this->date($input['expected_realization_date'] ?? '');
+            if ($chequeNo === '' || strlen($chequeNo) > 100 || !in_array($chequeType, ['cash', 'post_dated'], true)) throw new InvalidArgumentException('Cheque details required.');
+        }
         $lines = []; $total = 0;
         foreach ($items as $item) {
             $name = trim((string)($item['description'] ?? ''));
@@ -70,10 +78,14 @@ class SupplierFinance
         try {
             if (!$this->one('SELECT id FROM projects WHERE id=? AND company_id=? AND is_active=1', [$project,$this->company]) || !$this->one('SELECT id FROM suppliers WHERE id=? AND company_id=?', [$supplier,$this->company])) throw new InvalidArgumentException('Invalid project or supplier.');
             $q = $this->pdo->prepare('INSERT INTO material_purchases (company_id,project_id,supplier_id,material_name,quantity,unit,unit_price,total_amount,advance_paid,pending_amount,purchase_date,notes,invoice_number,invoice_file,payment_method,request_key) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
-            $q->execute([$this->company,$project,$supplier,$lines[0][0],$lines[0][1],$lines[0][2],$lines[0][3],$total,$paid,$total-$paid,$date,trim((string)($input['notes']??'')),$invoice,$upload ? basename($upload) : null,$method,$key]);
+            $q->execute([$this->company,$project,$supplier,$lines[0][0],$lines[0][1],$lines[0][2],$lines[0][3],$total,$isCheque ? 0 : $paid,$isCheque ? $total : $total-$paid,$date,trim((string)($input['notes']??'')),$invoice,$upload ? basename($upload) : null,$method,$key]);
             $id = (int)$this->pdo->lastInsertId();
             $q = $this->pdo->prepare('INSERT INTO material_purchase_items (company_id,material_purchase_id,description,quantity,unit,unit_price,line_total) VALUES (?,?,?,?,?,?,?)');
             foreach ($lines as $line) $q->execute(array_merge([$this->company,$id],$line));
+            if ($isCheque) {
+                $q = $this->pdo->prepare("INSERT INTO supplier_payments (company_id,material_purchase_id,amount,payment_date,notes,payment_method,cheque_number,cheque_date,cheque_type,expected_realization_date,status,request_key) VALUES (?,?,?,?,?,'cheque',?,?,?,?,'Issued',?)");
+                $q->execute([$this->company,$id,$paid,$date,trim((string)($input['notes']??'')),$chequeNo,$chequeDate,$chequeType,$expected,md5('chq'.$key)]);
+            }
             if ($upload && !move_uploaded_file($file['tmp_name'], $upload)) throw new RuntimeException('Cannot save attachment.');
             $this->pdo->commit();
             return $id;
