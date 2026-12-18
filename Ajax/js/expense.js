@@ -54,7 +54,7 @@ $(document).ready(function () {
           render: function (data, type, row) {
             return `
               <div class="d-flex gap-1 justify-content-end">
-
+                <button class="btn btn-sm btn-icon btn-outline-primary edit-expense" data-id="${row.id}" title="Edit"><i class="fas fa-edit"></i></button>
               </div>`;
           },
         },
@@ -74,6 +74,20 @@ $(document).ready(function () {
 
     $("#expensesTable").on("click", ".download-expense", function(){
       $.ajax({url:"../../Ajax/php/expense.php",data:{action:"attachment",id:$(this).data("id")},xhrFields:{responseType:"blob"},success(blob){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="expense-document";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}});
+    });
+    // Handle edit
+    $("#expensesTable").on("click", ".edit-expense", function () {
+      $.get("../../Ajax/php/expense.php", { action: "get", id: $(this).data("id") }, function (response) {
+        if (response.status !== "success") return alert(response.message || "Failed to load expense");
+        const d = response.data;
+        $("#expense_id").val(d.id);
+        $("#expense_amount").val(d.amount);
+        $("#expense_date").val(d.expense_date);
+        $("#expense_category_id").val(d.category_id);
+        $("#expense_description").val(d.description || "");
+        $("#expenseModalLabel").html('<i class="fas fa-edit me-2"></i>Edit Expense');
+        $("#expenseModal").modal("show");
+      }, "json");
     });
     // Handle form submit
     $("#expenseForm").on("submit", function (e) {
@@ -122,6 +136,7 @@ $(document).ready(function () {
     $("#expenseModal").on("hidden.bs.modal", function () {
       $("#expenseForm")[0].reset();
       $("#expense_id").val("");
+      $("#expenseModalLabel").html('<i class="fas fa-minus-circle me-2"></i>Record Expense');
       $("#expenseForm").removeClass("was-validated");
     });
     
