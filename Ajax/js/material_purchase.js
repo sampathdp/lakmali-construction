@@ -114,6 +114,7 @@ $(document).ready(function () {
           return `
             <div class="d-flex gap-1 justify-content-end">
               ${paymentBtn}
+              <button class="btn btn-sm btn-icon btn-outline-secondary view-payments" data-id="${row.id}" title="View / edit / delete payments"><i class="fas fa-list"></i></button>
               <button class="btn btn-sm btn-icon btn-outline-primary edit-purchase" data-id="${row.id}" title="Edit invoice"><i class="fas fa-edit"></i></button>
               <button class="btn btn-sm btn-icon btn-outline-info invoice-detail" data-id="${row.id}" title="Invoice details"><i class="fas fa-eye"></i></button>
             </div>`;
@@ -418,6 +419,89 @@ $(document).ready(function () {
     const form = $("#paymentForm");
     form[0].reset();
     form.removeClass("was-validated");
+  });
+
+  // --- VIEW / EDIT / DELETE PAYMENTS ---
+  let currentPaymentsPurchase = null, paymentsCache = [];
+  const money = v => "Rs. " + (parseFloat(v) || 0).toFixed(2);
+  const statusBadge = { Realized: "success", Issued: "info", Pending: "warning", Bounced: "danger", Cancelled: "secondary" };
+
+  function loadPayments(purchaseId) {
+    currentPaymentsPurchase = purchaseId;
+    $.get("../../Ajax/php/supplier_payment.php", { action: "list", purchase_id: purchaseId }, function (r) {
+      if (r.status !== "success") return showAlert("error", r.message || "Failed to load payments");
+      const p = r.data.purchase;
+      paymentsCache = r.data.payments;
+      $("#pl_invoice").text(p.invoice_number || "Invoice #" + p.id);
+      $("#pl_summary").text("Total " + money(p.total_amount) + " | Pending " + money(p.pending_amount) +
+        (parseFloat(p.advance_paid) > 0 ? " | Initial payment at purchase: " + money(p.advance_paid) + " (" + (p.payment_method || "") + ")" : ""));
+      const body = $("#pl_rows").empty();
+      if (!paymentsCache.length) body.append('<tr><td colspan="7" class="text-center text-muted">No payments recorded.</td></tr>');
+      paymentsCache.forEach(function (x) {
+        const tr = $("<tr>");
+        tr.append($("<td>").text(x.payment_date));
+        tr.append($("<td>").text(x.payment_method));
+        tr.append($("<td>").text(x.cheque_number || x.reference_number || "-"));
+        tr.append($('<td class="text-end fw-semibold">').text(money(x.amount)));
+        tr.append($("<td>").append($('<span class="badge">').addClass("bg-" + (statusBadge[x.status] || "secondary")).text(x.status)));
+        tr.append($("<td>").text(x.notes || ""));
+        tr.append($('<td class="text-end text-nowrap">').append(
+          $('<button class="btn btn-sm btn-outline-primary me-1 edit-payment" title="Edit">').attr("data-id", x.id).html('<i class="fas fa-edit"></i>'),
+          $('<button class="btn btn-sm btn-outline-danger delete-payment" title="Delete">').attr("data-id", x.id).html('<i class="fas fa-trash"></i>')
+        ));
+        body.append(tr);
+      });
+      $("#paymentsListModal").modal("show");
+    }).fail(xhr => showAlert("error", xhr.responseJSON?.message || "Failed to load payments"));
+  }
+
+  $(document).on("click", ".view-payments", function () { loadPayments($(this).data("id")); });
+
+  $(document).on("click", ".edit-payment", function () {
+    const x = paymentsCache.find(p => String(p.id) === String($(this).data("id")));
+    if (!x) return;
+    $("#ep_id").val(x.id);
+    $("#ep_amount").val(x.amount);
+    $("#ep_date").val(x.payment_date);
+    $("#ep_notes").val(x.notes || "");
+    const isCheque = x.payment_method === "cheque";
+    $("#ep_cheque").toggleClass("d-none", !isCheque);
+    $("#ep_cheque_number").val(x.cheque_number || "");
+    $("#ep_cheque_type").val(x.cheque_type || "cash");
+    $("#ep_cheque_date").val(x.cheque_date || "");
+    $("#ep_expected").val(x.expected_realization_date || "");
+    $("#editPaymentModal").modal("show");
+  });
+
+  $("#editPaymentForm").on("submit", function (e) {
+    e.preventDefault();
+    const btn = $("#saveEditPaymentBtn"), label = btn.html();
+    btn.prop("disabled", true).html('<span class="spinner-border spinner-border-sm me-1"></span> Saving...');
+    $.post("../../Ajax/php/supplier_payment.php", {
+      action: "update", id: $("#ep_id").val(), amount: $("#ep_amount").val(), payment_date: $("#ep_date").val(), notes: $("#ep_notes").val(),
+      cheque_number: $("#ep_cheque_number").val(), cheque_type: $("#ep_cheque_type").val(), cheque_date: $("#ep_cheque_date").val(), expected_realization_date: $("#ep_expected").val()
+    }, function (res) {
+      if (res.status === "success") {
+        showAlert("success", res.message);
+        $("#editPaymentModal").modal("hide");
+        purchasesTable.ajax.reload(null, false);
+        loadPayments(currentPaymentsPurchase);
+      } else showAlert("error", res.message || "An error occurred");
+    }).fail(xhr => showAlert("error", xhr.responseJSON?.message || "An error occurred")).always(() => btn.prop("disabled", false).html(label));
+  });
+
+  $(document).on("click", ".delete-payment", function () {
+    const id = $(this).data("id");
+    Swal.fire({ title: "Delete this payment?", text: "The invoice pending balance will be restored.", icon: "warning", showCancelButton: true, confirmButtonColor: "#dc3545", confirmButtonText: "Delete" }).then(function (r) {
+      if (!r.isConfirmed) return;
+      $.post("../../Ajax/php/supplier_payment.php", { action: "delete", id: id }, function (res) {
+        if (res.status === "success") {
+          showAlert("success", res.message);
+          purchasesTable.ajax.reload(null, false);
+          loadPayments(currentPaymentsPurchase);
+        } else showAlert("error", res.message || "An error occurred");
+      }).fail(xhr => showAlert("error", xhr.responseJSON?.message || "An error occurred"));
+    });
   });
 
   // Helper function to show alerts

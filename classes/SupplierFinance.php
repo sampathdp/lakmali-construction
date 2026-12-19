@@ -220,6 +220,73 @@ class SupplierFinance
         } catch (Throwable $e) { $this->pdo->rollBack(); throw $e; }
     }
 
+    public function listPayments($purchaseId)
+    {
+        $p = $this->one('SELECT id,invoice_number,total_amount,pending_amount,advance_paid,payment_method FROM material_purchases WHERE id=? AND company_id=?',[(int)$purchaseId,$this->company]);
+        if (!$p) throw new InvalidArgumentException('Purchase not found.');
+        $q = $this->pdo->prepare('SELECT * FROM supplier_payments WHERE material_purchase_id=? AND company_id=? ORDER BY payment_date,id');
+        $q->execute([(int)$purchaseId,$this->company]);
+        return ['purchase'=>$p,'payments'=>$q->fetchAll(PDO::FETCH_ASSOC)];
+    }
+
+    public function updatePayment($input)
+    {
+        $id = (int)($input['id'] ?? 0);
+        $amount = $this->money($input['amount'] ?? 0);
+        $date = $this->date($input['payment_date'] ?? '');
+        $notes = trim((string)($input['notes'] ?? ''));
+        $this->pdo->beginTransaction();
+        try {
+            $pay = $this->one('SELECT * FROM supplier_payments WHERE id=? AND company_id=? FOR UPDATE',[$id,$this->company]);
+            if (!$pay) throw new InvalidArgumentException('Payment not found.');
+            $p = $this->one('SELECT * FROM material_purchases WHERE id=? AND company_id=? FOR UPDATE',[$pay['material_purchase_id'],$this->company]);
+            $old = (float)$pay['amount'];
+            $delta = round($amount - $old, 2);
+            $status = $pay['status'];
+            if ($delta != 0) {
+                if (in_array($status,['Bounced','Cancelled'],true)) throw new InvalidArgumentException('Amount cannot be changed for a '.$status.' payment.');
+                if ($status === 'Realized') {
+                    if ($delta > (float)$p['pending_amount'] + 0.004) throw new InvalidArgumentException('Amount exceeds the invoice balance.');
+                    $this->pdo->prepare('UPDATE material_purchases SET pending_amount=pending_amount-? WHERE id=? AND company_id=?')->execute([$delta,$p['id'],$this->company]);
+                } else {
+                    $r = $this->one("SELECT COALESCE(SUM(amount),0) total FROM supplier_payments WHERE material_purchase_id=? AND company_id=? AND status IN ('Issued','Pending')",[$p['id'],$this->company]);
+                    if ($delta > round((float)$p['pending_amount'] - (float)$r['total'],2) + 0.004) throw new InvalidArgumentException('Amount exceeds the available balance.');
+                }
+            }
+            $cheque = $pay['cheque_number']; $type = $pay['cheque_type']; $cdate = $pay['cheque_date']; $exp = $pay['expected_realization_date'];
+            if ($pay['payment_method'] === 'cheque') {
+                $cheque = trim((string)($input['cheque_number'] ?? ''));
+                $type = $input['cheque_type'] ?? '';
+                $cdate = $this->date($input['cheque_date'] ?? '');
+                $exp = $this->date($input['expected_realization_date'] ?? '');
+                if ($cheque === '' || strlen($cheque) > 100 || !in_array($type,['cash','post_dated'],true)) throw new InvalidArgumentException('Cheque details required.');
+                if ($cheque !== $pay['cheque_number']) {
+                    if ($this->one('SELECT id FROM supplier_payments WHERE company_id=? AND cheque_number=? LIMIT 1',[$this->company,$cheque])) throw new InvalidArgumentException('Cheque number already used.');
+                    $this->pdo->prepare('UPDATE supplier_payments SET cheque_number=? WHERE company_id=? AND cheque_number=?')->execute([$cheque,$this->company,$pay['cheque_number']]);
+                }
+            }
+            $this->pdo->prepare('UPDATE supplier_payments SET amount=?,payment_date=?,notes=?,cheque_type=?,cheque_date=?,expected_realization_date=? WHERE id=? AND company_id=?')->execute([$amount,$date,$notes,$type,$cdate,$exp,$id,$this->company]);
+            $this->pdo->commit();
+            return ['old'=>$old,'new'=>$amount];
+        } catch (Throwable $e) { $this->pdo->rollBack(); throw $e; }
+    }
+
+    public function deletePayment($id)
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $pay = $this->one('SELECT * FROM supplier_payments WHERE id=? AND company_id=? FOR UPDATE',[(int)$id,$this->company]);
+            if (!$pay) throw new InvalidArgumentException('Payment not found.');
+            $p = $this->one('SELECT * FROM material_purchases WHERE id=? AND company_id=? FOR UPDATE',[$pay['material_purchase_id'],$this->company]);
+            if ($pay['status'] === 'Realized') {
+                $this->pdo->prepare('UPDATE material_purchases SET pending_amount=LEAST(total_amount,pending_amount+?) WHERE id=? AND company_id=?')->execute([$pay['amount'],$p['id'],$this->company]);
+            }
+            $this->pdo->prepare('DELETE FROM supplier_payments WHERE id=? AND company_id=?')->execute([(int)$id,$this->company]);
+            $this->pdo->commit();
+            return $pay;
+        } catch (Throwable $e) { $this->pdo->rollBack(); throw $e; }
+    }
+
     private function deduct($purchaseId,$amount)
     {
         $q=$this->pdo->prepare('UPDATE material_purchases SET pending_amount=pending_amount-? WHERE id=? AND company_id=? AND pending_amount>=?');

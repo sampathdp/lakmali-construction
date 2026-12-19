@@ -665,6 +665,51 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
         </div>
     </div>
 
+    <!-- Invoice Payments Modal (view / edit / delete) -->
+    <div class="modal fade" id="paymentsListModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-list me-2"></i>Payments &mdash; <span id="pl_invoice"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="small text-muted mb-2" id="pl_summary"></div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead><tr><th>Date</th><th>Method</th><th>Reference</th><th class="text-end">Amount</th><th>Status</th><th>Notes</th><th class="text-end">Actions</th></tr></thead>
+                            <tbody id="pl_rows"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="editPaymentModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form id="editPaymentForm" novalidate>
+                    <div class="modal-header"><h5 class="modal-title"><i class="fas fa-edit me-2"></i>Edit Payment</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body">
+                        <input type="hidden" id="ep_id">
+                        <div class="row g-3">
+                            <div class="col-md-6"><label class="form-label">Amount (Rs.)</label><input type="number" step="0.01" min="0.01" id="ep_amount" class="form-control" required></div>
+                            <div class="col-md-6"><label class="form-label">Payment date</label><input type="date" id="ep_date" class="form-control" required></div>
+                            <div id="ep_cheque" class="col-12 d-none"><div class="row g-2">
+                                <div class="col-md-6"><label class="form-label">Cheque number</label><input id="ep_cheque_number" class="form-control"></div>
+                                <div class="col-md-6"><label class="form-label">Type</label><select id="ep_cheque_type" class="form-select"><option value="cash">Cash cheque</option><option value="post_dated">Post dated cheque</option></select></div>
+                                <div class="col-md-6"><label class="form-label">Cheque date</label><input type="date" id="ep_cheque_date" class="form-control"></div>
+                                <div class="col-md-6"><label class="form-label">Expected realization</label><input type="date" id="ep_expected" class="form-control"></div>
+                            </div></div>
+                            <div class="col-12"><label class="form-label">Notes</label><textarea id="ep_notes" class="form-control" rows="2"></textarea></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary" id="saveEditPaymentBtn">Save</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
 
     <div class="modal fade" id="contractorModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><form id="contractorForm"><div class="modal-header"><h5 class="modal-title">Subcontractor details</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-2"><label>Edit existing</label><select id="contractorManageSelect" class="form-select contractor-select"></select></div><input type="hidden" name="id" id="contractorEditId"><div class="mb-2"><label>Name</label><input name="name" class="form-control" required></div><div class="mb-2"><label>Phone</label><input name="phone" class="form-control"></div><div class="mb-2"><label>Address</label><textarea name="address" class="form-control"></textarea></div><div class="mb-2"><label>Notes</label><textarea name="notes" class="form-control"></textarea></div><div class="mb-2"><label>Status</label><select name="status" class="form-select"><option value="active">Active</option><option value="inactive">Inactive</option></select></div></div><div class="modal-footer"><button type="submit" class="btn btn-primary">Save subcontractor</button></div></form></div></div></div>
     <div class="modal fade" id="subPaymentModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><form id="subPaymentForm"><div class="modal-header"><h5 class="modal-title">Subcontractor advance / payment</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="mb-2"><label>Subcontractor</label><select name="subcontractor_id" class="form-select contractor-select" required></select></div><div class="mb-2"><label>Type</label><select name="action" class="form-select"><option value="advance">Advance</option><option value="payment">Other payment</option></select></div><div class="mb-2"><label>Date</label><input type="date" name="payment_date" class="form-control" required></div><div class="mb-2"><label>Amount</label><input type="number" name="amount" min="0.01" step="0.01" class="form-control" required></div><div class="mb-2"><label>Method</label><select name="payment_method" class="form-select"><option value="cash">Cash</option><option value="bank">Bank</option></select></div><div class="mb-2"><label>Reference</label><input name="reference_number" class="form-control"></div><div class="mb-2"><label>Remarks</label><textarea name="remarks" class="form-control"></textarea></div><div class="mb-2"><label>Attachment</label><input type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png" class="form-control"></div></div><div class="modal-footer"><button class="btn btn-primary">Record payment</button></div></form></div></div></div>
