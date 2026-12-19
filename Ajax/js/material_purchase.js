@@ -290,10 +290,27 @@ $(document).ready(function () {
   // --- ADD CHEQUE TO PURCHASE INVOICE(S) ---
   let chequeKey = requestKey();
 
-  function updateChequeTotal() {
-    let total = 0;
-    $("#chq_invoice_rows tr").each(function () { if ($(this).find(".chq-pick").prop("checked")) total += parseFloat($(this).find(".chq-amt").val()) || 0; });
-    $("#chq_total").val(total.toFixed(2));
+  function chequeTotal() { return parseFloat($("#chq_total").val()) || 0; }
+
+  function updateChequeSummary() {
+    let allocated = 0;
+    $("#chq_invoice_rows tr").each(function () { if ($(this).find(".chq-pick").prop("checked")) allocated += parseFloat($(this).find(".chq-amt").val()) || 0; });
+    const remaining = chequeTotal() - allocated;
+    $("#chq_allocated").text(allocated.toFixed(2));
+    $("#chq_remaining").text(remaining.toFixed(2)).toggleClass("text-danger", Math.abs(remaining) > 0.004).toggleClass("text-success", Math.abs(remaining) <= 0.004);
+  }
+
+  // Spread the cheque total over checked invoices in order, capped by each invoice's pending amount
+  function allocateCheque() {
+    let left = chequeTotal();
+    $("#chq_invoice_rows tr").each(function () {
+      const tr = $(this), amt = tr.find(".chq-amt");
+      if (!tr.find(".chq-pick").prop("checked")) { amt.val(""); return; }
+      const give = Math.min(left, parseFloat(amt.attr("max")));
+      amt.val(give > 0 ? give.toFixed(2) : "");
+      left -= Math.max(give, 0);
+    });
+    updateChequeSummary();
   }
 
   $("#openChequeBtn").on("click", function () {
@@ -308,10 +325,10 @@ $(document).ready(function () {
         tr.append($("<td>").text(p.invoice_number + " (" + p.purchase_date + ")"));
         tr.append($("<td>").text(p.supplier_name));
         tr.append($('<td class="text-end">').text(pending));
-        tr.append($("<td>").append($('<input type="number" step="0.01" min="0.01" class="form-control form-control-sm chq-amt" disabled>').attr("max", pending).val(pending)));
+        tr.append($("<td>").append($('<input type="number" step="0.01" min="0.01" class="form-control form-control-sm chq-amt" disabled>').attr("max", pending)));
         body.append(tr);
       });
-      updateChequeTotal();
+      updateChequeSummary();
       document.getElementById("chq_payment_date").valueAsDate = new Date();
       $("#addChequeModal").modal("show");
     }).fail(() => showAlert("error", "Failed to load invoices"));
@@ -320,9 +337,10 @@ $(document).ready(function () {
   $(document).on("change", ".chq-pick", function () {
     const tr = $(this).closest("tr");
     tr.find(".chq-amt").prop("disabled", !this.checked);
-    updateChequeTotal();
+    allocateCheque();
   });
-  $(document).on("input", ".chq-amt", updateChequeTotal);
+  $(document).on("input", ".chq-amt", updateChequeSummary);
+  $("#chq_total").on("input", allocateCheque);
 
   $("#addChequeForm").on("submit", function (e) {
     e.preventDefault();
@@ -332,7 +350,10 @@ $(document).ready(function () {
       allocations.push({ purchase_id: $(this).data("id"), amount: $(this).find(".chq-amt").val() });
       suppliers.add(String($(this).data("supplier")));
     });
+    if (chequeTotal() <= 0) return showAlert("error", "Enter the total cheque amount");
     if (!allocations.length) return showAlert("error", "Select at least one invoice");
+    const allocSum = allocations.reduce((t, a) => t + (parseFloat(a.amount) || 0), 0);
+    if (Math.abs(allocSum - chequeTotal()) > 0.004) return showAlert("error", "Allocated amount (" + allocSum.toFixed(2) + ") must equal the cheque total (" + chequeTotal().toFixed(2) + ")");
     if (suppliers.size > 1) return showAlert("error", "All invoices on one cheque must belong to the same supplier");
     const btn = $("#saveChequeBtn"), label = btn.html();
     btn.prop("disabled", true).html('<span class="spinner-border spinner-border-sm me-1"></span> Saving...');
@@ -351,7 +372,7 @@ $(document).ready(function () {
     }).fail(xhr => showAlert("error", xhr.responseJSON?.message || "An error occurred")).always(() => btn.prop("disabled", false).html(label));
   });
 
-  $("#addChequeModal").on("hidden.bs.modal", function () { this.querySelector("form").reset(); $("#chq_invoice_rows").empty(); $("#chq_total").val("0.00"); });
+  $("#addChequeModal").on("hidden.bs.modal", function () { this.querySelector("form").reset(); $("#chq_invoice_rows").empty(); $("#chq_total").val(""); updateChequeSummary(); });
 
   $("#paymentModal").on("hidden.bs.modal", function () {
     const form = $("#paymentForm");

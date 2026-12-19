@@ -589,23 +589,24 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
 
     <!-- Add Cheque to Purchase Invoice Modal -->
     <div class="modal fade" id="addChequeModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <form id="addChequeForm">
-                    <div class="modal-header bg-primary text-white">
+                    <div class="modal-header">
                         <h5 class="modal-title"><i class="fas fa-money-check-alt me-2"></i>Add Cheque to Purchase Invoice</h5>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
                     <div class="modal-body p-4">
                         <div class="row g-3">
-                            <div class="col-12"><label class="form-label">Purchase invoices <span class="text-danger">*</span> <small class="text-muted">(select one or more, same supplier)</small></label>
-                                <div class="table-responsive border rounded" style="max-height:240px;overflow:auto"><table class="table table-sm align-middle mb-0"><thead class="table-light"><tr><th style="width:34px"></th><th>Invoice</th><th>Supplier</th><th class="text-end">Pending</th><th style="width:130px">Cheque amount</th></tr></thead><tbody id="chq_invoice_rows"></tbody></table></div></div>
-                            <div class="col-md-6"><label class="form-label">Total cheque amount (Rs.)</label><input id="chq_total" class="form-control fw-bold text-success bg-light" readonly value="0.00"></div>
+                            <div class="col-md-6"><label class="form-label">Total cheque amount (Rs.) <span class="text-danger">*</span></label><input type="number" step="0.01" min="0.01" id="chq_total" class="form-control fw-bold text-success" placeholder="0.00" required></div>
                             <div class="col-md-6"><label class="form-label">Date <span class="text-danger">*</span></label><input type="date" id="chq_payment_date" class="form-control" required></div>
                             <div class="col-md-6"><label class="form-label">Cheque number <span class="text-danger">*</span></label><input id="chq_number" class="form-control" required></div>
                             <div class="col-md-6"><label class="form-label">Cheque type</label><select id="chq_type" class="form-select"><option value="cash">Cash cheque</option><option value="post_dated">Post dated cheque</option></select></div>
                             <div class="col-md-6"><label class="form-label">Cheque date <span class="text-danger">*</span></label><input type="date" id="chq_date" class="form-control" required></div>
                             <div class="col-md-6"><label class="form-label">Expected realization <span class="text-danger">*</span></label><input type="date" id="chq_expected" class="form-control" required></div>
+                            <div class="col-12"><label class="form-label">Apply to purchase invoices <span class="text-danger">*</span> <small class="text-muted">(select one or more, same supplier)</small></label>
+                                <div class="table-responsive border rounded" style="max-height:240px;overflow:auto"><table class="table table-sm align-middle mb-0"><thead class="table-light"><tr><th style="width:34px"></th><th>Invoice</th><th>Supplier</th><th class="text-end">Pending</th><th style="width:130px">Apply amount</th></tr></thead><tbody id="chq_invoice_rows"></tbody></table></div>
+                                <div class="small mt-1">Allocated: Rs. <b id="chq_allocated">0.00</b> &middot; Remaining: Rs. <b id="chq_remaining">0.00</b></div></div>
                             <div class="col-12"><label class="form-label">Notes</label><textarea id="chq_notes" class="form-control" rows="2"></textarea></div>
                         </div>
                     </div>
