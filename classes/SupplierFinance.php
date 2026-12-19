@@ -190,17 +190,21 @@ class SupplierFinance
         $allocs = json_decode($input['allocations'] ?? '[]', true);
         $date = $this->date($input['payment_date'] ?? '');
         $key = trim((string)($input['request_key'] ?? ''));
-        $cheque = trim((string)($input['cheque_number'] ?? ''));
-        $type = $input['cheque_type'] ?? '';
-        $chequeDate = $this->date($input['cheque_date'] ?? '');
-        $expected = $this->date($input['expected_realization_date'] ?? '');
+        $method = $input['payment_method'] ?? 'cheque';
+        if (!in_array($method,['cash','bank','cheque'],true)) throw new InvalidArgumentException('Invalid payment method.');
+        $isCheque = $method === 'cheque';
+        $cheque = $isCheque ? trim((string)($input['cheque_number'] ?? '')) : null;
+        $type = $isCheque ? ($input['cheque_type'] ?? '') : null;
+        $chequeDate = $isCheque ? $this->date($input['cheque_date'] ?? '') : null;
+        $expected = $isCheque ? $this->date($input['expected_realization_date'] ?? '') : null;
+        $status = $isCheque ? 'Issued' : 'Realized';
         if (!preg_match('/^[a-f0-9]{32}$/', $key) || !is_array($allocs) || !$allocs || count($allocs) > 50) throw new InvalidArgumentException('Select at least one invoice.');
-        if ($cheque === '' || strlen($cheque) > 100 || !in_array($type,['cash','post_dated'],true)) throw new InvalidArgumentException('Cheque details required.');
+        if ($isCheque && ($cheque === '' || strlen($cheque) > 100 || !in_array($type,['cash','post_dated'],true))) throw new InvalidArgumentException('Cheque details required.');
         $this->pdo->beginTransaction();
         try {
-            if ($this->one('SELECT id FROM supplier_payments WHERE company_id=? AND cheque_number=? LIMIT 1',[$this->company,$cheque])) throw new InvalidArgumentException('Cheque number already used.');
+            if ($isCheque && $this->one('SELECT id FROM supplier_payments WHERE company_id=? AND cheque_number=? LIMIT 1',[$this->company,$cheque])) throw new InvalidArgumentException('Cheque number already used.');
             $seen = []; $supplier = null; $ids = [];
-            $ins = $this->pdo->prepare("INSERT INTO supplier_payments (company_id,material_purchase_id,amount,payment_date,notes,payment_method,cheque_number,cheque_date,cheque_type,expected_realization_date,status,request_key) VALUES (?,?,?,?,?,'cheque',?,?,?,?,'Issued',?)");
+            $ins = $this->pdo->prepare("INSERT INTO supplier_payments (company_id,material_purchase_id,amount,payment_date,notes,payment_method,cheque_number,cheque_date,cheque_type,expected_realization_date,status,request_key) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)");
             foreach ($allocs as $a) {
                 $pid = (int)($a['purchase_id'] ?? 0);
                 $amount = $this->money($a['amount'] ?? 0);
@@ -208,12 +212,13 @@ class SupplierFinance
                 $seen[$pid] = true;
                 $p = $this->one('SELECT * FROM material_purchases WHERE id=? AND company_id=? FOR UPDATE',[$pid,$this->company]);
                 if (!$p) throw new InvalidArgumentException('Purchase not found.');
-                if ($supplier !== null && (int)$p['supplier_id'] !== $supplier) throw new InvalidArgumentException('All invoices on one cheque must belong to the same supplier.');
+                if ($supplier !== null && (int)$p['supplier_id'] !== $supplier) throw new InvalidArgumentException('All invoices on one payment must belong to the same supplier.');
                 $supplier = (int)$p['supplier_id'];
                 $reserved = $this->one("SELECT COALESCE(SUM(amount),0) total FROM supplier_payments WHERE material_purchase_id=? AND company_id=? AND status IN ('Issued','Pending')",[$pid,$this->company]);
                 if ($amount > round((float)$p['pending_amount'] - (float)$reserved['total'],2)) throw new InvalidArgumentException('Amount exceeds available balance on invoice '.$p['invoice_number'].'.');
-                $ins->execute([$this->company,$pid,$amount,$date,trim((string)($input['notes']??'')),$cheque,$chequeDate,$type,$expected,md5($key.'|'.$pid)]);
+                $ins->execute([$this->company,$pid,$amount,$date,trim((string)($input['notes']??'')),$method,$cheque,$chequeDate,$type,$expected,$status,md5($key.'|'.$pid)]);
                 $ids[] = (int)$this->pdo->lastInsertId();
+                if (!$isCheque) $this->deduct($pid,$amount);
             }
             $this->pdo->commit();
             return $ids;

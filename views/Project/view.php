@@ -335,7 +335,7 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                                     <h5 class="mb-0 fw-bold d-flex align-items-center"><div class="icon-circle bg-info-subtle"><i class="fas fa-truck-loading"></i></div>Material Purchases</h5>
                                     <div class="d-flex gap-2">
                                         <button type="button" class="btn btn-sm btn-outline-primary px-3 shadow-sm rounded-pill" id="openChequeBtn">
-                                            <i class="fas fa-money-check-alt me-1"></i> Add Cheque
+                                            <i class="fas fa-hand-holding-usd me-1"></i> Add Payment
                                         </button>
                                         <button class="btn btn-sm btn-info text-white px-3 shadow-sm rounded-pill" data-bs-toggle="modal" data-bs-target="#purchaseModal">
                                             <i class="fas fa-plus me-1"></i> Record Purchase
@@ -350,7 +350,7 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                                                     <th>#</th>
                                                     <th>Date</th>
                                                     <th>Supplier</th>
-                                                    <th>Material</th>
+                                                    <th>Invoice No</th>
                                                     <th>Total</th>
                                                     <th>Paid</th>
                                                     <th>Pending</th>
@@ -593,17 +593,20 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
             <div class="modal-content">
                 <form id="addChequeForm">
                     <div class="modal-header">
-                        <h5 class="modal-title"><i class="fas fa-money-check-alt me-2"></i>Add Cheque to Purchase Invoice</h5>
+                        <h5 class="modal-title"><i class="fas fa-money-check-alt me-2"></i>Add Payment to Purchase Invoice</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
                     <div class="modal-body p-4">
                         <div class="row g-3">
-                            <div class="col-md-6"><label class="form-label">Total cheque amount (Rs.) <span class="text-danger">*</span></label><input type="number" step="0.01" min="0.01" id="chq_total" class="form-control fw-bold text-success" placeholder="0.00" required></div>
+                            <div class="col-md-6"><label class="form-label">Payment method</label><select id="chq_method" class="form-select"><option value="cash">Cash</option><option value="bank">Bank</option><option value="cheque">Cheque</option></select></div>
+                            <div class="col-md-6"><label class="form-label">Total amount (Rs.) <span class="text-danger">*</span></label><input type="number" step="0.01" min="0.01" id="chq_total" class="form-control fw-bold text-success" placeholder="0.00" required></div>
                             <div class="col-md-6"><label class="form-label">Date <span class="text-danger">*</span></label><input type="date" id="chq_payment_date" class="form-control" required></div>
-                            <div class="col-md-6"><label class="form-label">Cheque number <span class="text-danger">*</span></label><input id="chq_number" class="form-control" required></div>
+                            <div class="col-12 chq-only d-none"><div class="row g-3">
+                            <div class="col-md-6"><label class="form-label">Cheque number <span class="text-danger">*</span></label><input id="chq_number" class="form-control"></div>
                             <div class="col-md-6"><label class="form-label">Cheque type</label><select id="chq_type" class="form-select"><option value="cash">Cash cheque</option><option value="post_dated">Post dated cheque</option></select></div>
-                            <div class="col-md-6"><label class="form-label">Cheque date <span class="text-danger">*</span></label><input type="date" id="chq_date" class="form-control" required></div>
-                            <div class="col-md-6"><label class="form-label">Expected realization <span class="text-danger">*</span></label><input type="date" id="chq_expected" class="form-control" required></div>
+                            <div class="col-md-6"><label class="form-label">Cheque date <span class="text-danger">*</span></label><input type="date" id="chq_date" class="form-control"></div>
+                            <div class="col-md-6"><label class="form-label">Expected realization <span class="text-danger">*</span></label><input type="date" id="chq_expected" class="form-control"></div>
+                            </div></div>
                             <div class="col-12"><label class="form-label">Apply to purchase invoices <span class="text-danger">*</span> <small class="text-muted">(select one or more, same supplier)</small></label>
                                 <div class="table-responsive border rounded" style="max-height:240px;overflow:auto"><table class="table table-sm align-middle mb-0"><thead class="table-light"><tr><th style="width:34px"></th><th>Invoice</th><th>Supplier</th><th class="text-end">Pending</th><th style="width:130px">Apply amount</th></tr></thead><tbody id="chq_invoice_rows"></tbody></table></div>
                                 <div class="small mt-1">Allocated: Rs. <b id="chq_allocated">0.00</b> &middot; Remaining: Rs. <b id="chq_remaining">0.00</b></div></div>
@@ -612,7 +615,7 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary" id="saveChequeBtn"><i class="fas fa-check me-1"></i>Save Cheque</button>
+                        <button type="submit" class="btn btn-primary" id="saveChequeBtn"><i class="fas fa-check me-1"></i>Save Payment</button>
                     </div>
                 </form>
             </div>

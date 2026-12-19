@@ -75,9 +75,9 @@ $(document).ready(function () {
         },
       },
       {
-        data: "material_name",
-        render: function (data, type, row) {
-          return `<strong>${escHtml(data)}</strong> <br><small class="text-muted">${row.quantity} ${escHtml(row.unit)} @ Rs. ${row.unit_price}</small>`;
+        data: "invoice_number",
+        render: function (data) {
+          return `<strong>${escHtml(data) || '<span class="text-muted">-</span>'}</strong>`;
         },
       },
       {
@@ -106,14 +106,8 @@ $(document).ready(function () {
         data: null,
         orderable: false,
         render: function (data, type, row) {
-          let paymentBtn = '';
-          if (parseFloat(row.pending_amount) > 0) {
-              paymentBtn = `<button class="btn btn-sm btn-icon btn-outline-success make-payment" data-id="${row.id}" data-pending="${row.pending_amount}" title="Make Payment"><i class="fas fa-hand-holding-usd"></i></button>`;
-          }
-            
           return `
             <div class="d-flex gap-1 justify-content-end">
-              ${paymentBtn}
               <button class="btn btn-sm btn-icon btn-outline-secondary view-payments" data-id="${row.id}" title="View / edit / delete payments"><i class="fas fa-list"></i></button>
               <button class="btn btn-sm btn-icon btn-outline-primary edit-purchase" data-id="${row.id}" title="Edit invoice"><i class="fas fa-edit"></i></button>
               <button class="btn btn-sm btn-icon btn-outline-info invoice-detail" data-id="${row.id}" title="Invoice details"><i class="fas fa-eye"></i></button>
@@ -371,6 +365,7 @@ $(document).ready(function () {
       });
       updateChequeSummary();
       document.getElementById("chq_payment_date").valueAsDate = new Date();
+      toggleChqFields();
       $("#addChequeModal").modal("show");
     }).fail(() => showAlert("error", "Failed to load invoices"));
   });
@@ -382,6 +377,12 @@ $(document).ready(function () {
   });
   $(document).on("input", ".chq-amt", updateChequeSummary);
   $("#chq_total").on("input", allocateCheque);
+  function toggleChqFields() {
+    const isCheque = $("#chq_method").val() === "cheque";
+    $(".chq-only").toggleClass("d-none", !isCheque);
+    $("#chq_number, #chq_date, #chq_expected").prop("required", isCheque);
+  }
+  $("#chq_method").on("change", toggleChqFields);
 
   $("#addChequeForm").on("submit", function (e) {
     e.preventDefault();
@@ -391,21 +392,21 @@ $(document).ready(function () {
       allocations.push({ purchase_id: $(this).data("id"), amount: $(this).find(".chq-amt").val() });
       suppliers.add(String($(this).data("supplier")));
     });
-    if (chequeTotal() <= 0) return showAlert("error", "Enter the total cheque amount");
+    if (chequeTotal() <= 0) return showAlert("error", "Enter the total amount");
     if (!allocations.length) return showAlert("error", "Select at least one invoice");
     const allocSum = allocations.reduce((t, a) => t + (parseFloat(a.amount) || 0), 0);
-    if (Math.abs(allocSum - chequeTotal()) > 0.004) return showAlert("error", "Allocated amount (" + allocSum.toFixed(2) + ") must equal the cheque total (" + chequeTotal().toFixed(2) + ")");
-    if (suppliers.size > 1) return showAlert("error", "All invoices on one cheque must belong to the same supplier");
+    if (Math.abs(allocSum - chequeTotal()) > 0.004) return showAlert("error", "Allocated amount (" + allocSum.toFixed(2) + ") must equal the total (" + chequeTotal().toFixed(2) + ")");
+    if (suppliers.size > 1) return showAlert("error", "All invoices on one payment must belong to the same supplier");
     const btn = $("#saveChequeBtn"), label = btn.html();
     btn.prop("disabled", true).html('<span class="spinner-border spinner-border-sm me-1"></span> Saving...');
     $.post("../../Ajax/php/supplier_payment.php", {
       action: "create_multi", allocations: JSON.stringify(allocations),
       payment_date: $("#chq_payment_date").val(), notes: $("#chq_notes").val(),
-      cheque_number: $("#chq_number").val(), cheque_type: $("#chq_type").val(), cheque_date: $("#chq_date").val(),
+      payment_method: $("#chq_method").val(), cheque_number: $("#chq_number").val(), cheque_type: $("#chq_type").val(), cheque_date: $("#chq_date").val(),
       expected_realization_date: $("#chq_expected").val(), request_key: chequeKey
     }, function (res) {
       if (res.status === "success") {
-        showAlert("success", res.message || "Cheque added");
+        showAlert("success", res.message || "Payment added");
         chequeKey = requestKey();
         $("#addChequeModal").modal("hide");
         purchasesTable.ajax.reload();
@@ -413,7 +414,7 @@ $(document).ready(function () {
     }).fail(xhr => showAlert("error", xhr.responseJSON?.message || "An error occurred")).always(() => btn.prop("disabled", false).html(label));
   });
 
-  $("#addChequeModal").on("hidden.bs.modal", function () { this.querySelector("form").reset(); $("#chq_invoice_rows").empty(); $("#chq_total").val(""); updateChequeSummary(); });
+  $("#addChequeModal").on("hidden.bs.modal", function () { this.querySelector("form").reset(); toggleChqFields(); $("#chq_invoice_rows").empty(); $("#chq_total").val(""); updateChequeSummary(); });
 
   $("#paymentModal").on("hidden.bs.modal", function () {
     const form = $("#paymentForm");

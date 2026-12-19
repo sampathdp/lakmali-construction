@@ -13,8 +13,8 @@ try {
     } elseif ($action==='create_multi') {
         requirePagePermission('Create');
         $ids=$service->chequeMulti($_POST);
-        foreach ($ids as $pid) AuditLog::logCreate($_SESSION['company_id']??1,'supplier_payments',$pid,'Supplier cheque recorded');
-        echo json_encode(['status'=>'success','message'=>'Cheque recorded.']);
+        foreach ($ids as $pid) AuditLog::logCreate($_SESSION['company_id']??1,'supplier_payments',$pid,'Supplier payment recorded');
+        echo json_encode(['status'=>'success','message'=>'Payment recorded.']);
     } elseif ($action==='status') {
         requirePagePermission('Edit');
         $service->chequeStatus((int)($_POST['id']??0),$_POST['status']??'',$_POST['actual_realization_date']??null);AuditLog::logUpdate($_SESSION['company_id']??1,'supplier_payments',(int)($_POST['id']??0),'Outgoing cheque status changed');
