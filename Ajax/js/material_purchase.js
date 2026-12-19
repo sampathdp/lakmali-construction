@@ -256,9 +256,23 @@ $(document).ready(function () {
   $(document).on("click", ".invoice-detail", function () {
     $.get("../../Ajax/php/material_purchase.php", {action:"get",id:$(this).data("id")}, function (r) {
       if (r.status !== "success") return;
-      const rows = (r.data.items || []).map(i => `${escHtml(i.description)}: ${i.quantity} ${escHtml(i.unit)} × Rs. ${i.unit_price}`).join("<br>");
-      const link = r.data.invoice_file ? `<p><button class="btn btn-link download-invoice" data-id="${r.data.id}">Download invoice</button></p>` : "";
-      Swal.fire({title:escHtml(r.data.invoice_number || "Legacy purchase"),html:(rows || escHtml(r.data.material_name)) + link});
+      const d = r.data, m = n => "Rs. " + (parseFloat(n) || 0).toLocaleString("en-LK", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      const items = (d.items && d.items.length) ? d.items : [{description: d.material_name, quantity: d.quantity, unit: d.unit, unit_price: d.unit_price}];
+      const rows = items.map(i => `<tr><td class="text-start">${escHtml(i.description)}</td><td class="text-end">${parseFloat(i.quantity)} ${escHtml(i.unit || "")}</td><td class="text-end">${m(i.unit_price)}</td><td class="text-end fw-semibold">${m(i.quantity * i.unit_price)}</td></tr>`).join("");
+      const pending = parseFloat(d.pending_amount) || 0;
+      const paid = (parseFloat(d.total_amount) || 0) - pending;
+      const link = d.invoice_file ? `<button class="btn btn-sm btn-outline-primary download-invoice" data-id="${d.id}"><i class="fas fa-download me-1"></i>Download invoice</button>` : "";
+      const html = `<div class="text-start">
+        <div class="d-flex justify-content-between small text-muted mb-3"><span><i class="fas fa-truck me-1"></i>${escHtml(d.supplier_name || "-")}</span><span><i class="far fa-calendar me-1"></i>${escHtml(d.purchase_date || "")}</span></div>
+        <table class="table table-sm table-striped align-middle mb-3"><thead class="table-light"><tr><th>Item</th><th class="text-end">Qty</th><th class="text-end">Unit price</th><th class="text-end">Amount</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="row g-2 text-center mb-2">
+          <div class="col-4"><div class="border rounded p-2"><div class="small text-muted">Total</div><div class="fw-bold">${m(d.total_amount)}</div></div></div>
+          <div class="col-4"><div class="border rounded p-2"><div class="small text-muted">Paid</div><div class="fw-bold text-success">${m(paid)}</div></div></div>
+          <div class="col-4"><div class="border rounded p-2"><div class="small text-muted">Pending</div><div class="fw-bold ${pending > 0 ? "text-danger" : "text-success"}">${m(pending)}</div></div></div>
+        </div>
+        ${d.notes ? `<div class="small text-muted mt-2"><i class="far fa-sticky-note me-1"></i>${escHtml(d.notes)}</div>` : ""}
+        ${link ? `<div class="text-end mt-3">${link}</div>` : ""}</div>`;
+      Swal.fire({title: `<i class="fas fa-file-invoice me-2 text-info"></i>Invoice ${escHtml(d.invoice_number || "(legacy)")}`, html, width: 680, confirmButtonText: "Close", confirmButtonColor: "#6c757d"});
     });
   });
 

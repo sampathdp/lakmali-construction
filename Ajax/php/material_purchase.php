@@ -36,7 +36,7 @@ try {
     } elseif ($action === 'get') {
         requirePagePermission('View');
         $db=new Database();
-        $q=$db->prepareSelect('SELECT * FROM material_purchases WHERE id=? AND company_id=?',[(int)($_GET['id']??0),$_SESSION['company_id']??1]);
+        $q=$db->prepareSelect('SELECT m.*,s.name supplier_name FROM material_purchases m LEFT JOIN suppliers s ON s.id=m.supplier_id AND s.company_id=m.company_id WHERE m.id=? AND m.company_id=?',[(int)($_GET['id']??0),$_SESSION['company_id']??1]);
         $p=$q->fetch();
         if (!$p) throw new RuntimeException('Purchase not found.');
         $q=$db->prepareSelect('SELECT * FROM material_purchase_items WHERE material_purchase_id=? AND company_id=?',[$p['id'],$_SESSION['company_id']??1]);
