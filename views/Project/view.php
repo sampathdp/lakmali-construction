@@ -607,9 +607,9 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                             <div class="col-md-6"><label class="form-label">Cheque date <span class="text-danger">*</span></label><input type="date" id="chq_date" class="form-control"></div>
                             <div class="col-md-6"><label class="form-label">Expected realization <span class="text-danger">*</span></label><input type="date" id="chq_expected" class="form-control"></div>
                             </div></div>
-                            <div class="col-12"><label class="form-label">Apply to purchase invoices <span class="text-danger">*</span> <small class="text-muted">(select one or more, same supplier)</small></label>
-                                <div class="table-responsive border rounded" style="max-height:240px;overflow:auto"><table class="table table-sm align-middle mb-0"><thead class="table-light"><tr><th style="width:34px"></th><th>Invoice</th><th>Supplier</th><th class="text-end">Pending</th><th style="width:130px">Apply amount</th></tr></thead><tbody id="chq_invoice_rows"></tbody></table></div>
-                                <div class="small mt-1">Allocated: Rs. <b id="chq_allocated">0.00</b> &middot; Remaining: Rs. <b id="chq_remaining">0.00</b></div></div>
+                            <div class="col-md-6"><label class="form-label">Supplier <span class="text-danger">*</span></label><select id="chq_supplier" class="form-select" required><option value="">Select supplier</option></select></div>
+                            <div class="col-md-6"><label class="form-label">Outstanding balance</label><div class="form-control bg-light fw-bold text-danger" id="chq_outstanding">Rs. 0.00</div></div>
+                            <div class="col-12 small text-muted" id="chq_after"></div>
                             <div class="col-12"><label class="form-label">Notes</label><textarea id="chq_notes" class="form-control" rows="2"></textarea></div>
                         </div>
                     </div>
