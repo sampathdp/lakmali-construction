@@ -11,6 +11,11 @@ try {
         $id = $service->purchase($_POST, $_FILES['invoice_file'] ?? null);
         AuditLog::logCreate($_SESSION['company_id']??1,'material_purchases',$id,'Supplier purchase invoice recorded');
         echo json_encode(['status'=>'success','id'=>$id,'message'=>'Invoice recorded.']);
+    } elseif ($action === 'update') {
+        requirePagePermission('Edit');
+        $r = $service->updatePurchase($_POST, $_FILES['invoice_file'] ?? null);
+        AuditLog::logUpdate($_SESSION['company_id']??1,'material_purchases',(int)$_POST['id'],'total_amount',(string)$r['old_total'],(string)$r['new_total'],'Supplier purchase invoice edited');
+        echo json_encode(['status'=>'success','message'=>'Invoice updated.']);
     } elseif ($action === 'list_by_project') {
         requirePagePermission('View');
         $project=(int)($_GET['project_id']??0);
@@ -37,7 +42,7 @@ try {
         $q=$db->prepareSelect('SELECT * FROM material_purchase_items WHERE material_purchase_id=? AND company_id=?',[$p['id'],$_SESSION['company_id']??1]);
         $p['items']=$q->fetchAll();
         echo json_encode(['status'=>'success','data'=>$p]);
-    } else throw new RuntimeException('Unsupported action. Financial invoices cannot be edited or deleted.');
+    } else throw new RuntimeException('Unsupported action. Financial invoices cannot be deleted.');
 } catch (Throwable $e) {
     http_response_code(400);
     echo json_encode(['status'=>'error','message'=>$e instanceof PDOException ? 'Duplicate invoice or submission.' : $e->getMessage()]);

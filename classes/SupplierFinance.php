@@ -96,6 +96,65 @@ class SupplierFinance
         }
     }
 
+    public function updatePurchase($input, $file)
+    {
+        $id = (int)($input['id'] ?? 0);
+        $supplier = (int)($input['supplier_id'] ?? 0);
+        $invoice = trim((string)($input['invoice_number'] ?? ''));
+        $items = json_decode($input['items'] ?? '[]', true);
+        if (!$id || !$supplier || $invoice === '' || strlen($invoice) > 100 || !is_array($items) || !$items || count($items) > 100) throw new InvalidArgumentException('Supplier, invoice number and items are required.');
+        $date = $this->date($input['purchase_date'] ?? '');
+        $lines = []; $total = 0;
+        foreach ($items as $item) {
+            $name = trim((string)($item['description'] ?? ''));
+            $unit = trim((string)($item['unit'] ?? ''));
+            $qty = (float)($item['quantity'] ?? 0);
+            $price = $this->money($item['unit_price'] ?? 0);
+            if ($name === '' || strlen($name) > 255 || $unit === '' || strlen($unit) > 40 || !is_finite($qty) || $qty <= 0) throw new InvalidArgumentException('Invalid invoice item.');
+            $line = round($qty * $price, 2);
+            if ($line <= 0) throw new InvalidArgumentException('Invalid invoice item total.');
+            $total += $line;
+            $lines[] = [$name, $qty, $unit, $price, $line];
+        }
+        $total = round($total, 2);
+        $upload = null;
+        if ($file && ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            if ($file['error'] !== UPLOAD_ERR_OK || $file['size'] > 5 * 1024 * 1024) throw new InvalidArgumentException('Attachment must be at most 5 MB.');
+            $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+            $ext = ['application/pdf'=>'pdf', 'image/jpeg'=>'jpg', 'image/png'=>'png'][$mime] ?? null;
+            if (!$ext) throw new InvalidArgumentException('Use a PDF, JPG or PNG attachment.');
+            $dir = BASE_PATH . '/uploads/supplier_invoices';
+            if (!is_dir($dir) && !mkdir($dir, 0750, true)) throw new RuntimeException('Cannot create attachment directory.');
+            $upload = $dir . '/' . bin2hex(random_bytes(16)) . '.' . $ext;
+        }
+        $this->pdo->beginTransaction();
+        try {
+            $p = $this->one('SELECT * FROM material_purchases WHERE id=? AND company_id=? FOR UPDATE', [$id, $this->company]);
+            if (!$p) throw new InvalidArgumentException('Purchase not found.');
+            if (!$this->one('SELECT id FROM suppliers WHERE id=? AND company_id=?', [$supplier, $this->company])) throw new InvalidArgumentException('Invalid supplier.');
+            if ((int)$p['supplier_id'] !== $supplier && $this->one('SELECT id FROM supplier_payments WHERE material_purchase_id=? AND company_id=? LIMIT 1', [$id, $this->company])) throw new InvalidArgumentException('Supplier cannot be changed after a payment or cheque is recorded.');
+            $paid = round((float)$p['total_amount'] - (float)$p['pending_amount'], 2);
+            $reserved = (float)$this->one("SELECT COALESCE(SUM(amount),0) total FROM supplier_payments WHERE material_purchase_id=? AND company_id=? AND status IN ('Issued','Pending')", [$id, $this->company])['total'];
+            $pending = round($total - $paid, 2);
+            if ($pending < 0) throw new InvalidArgumentException('Invoice total cannot be less than the amount already paid (Rs. '.number_format($paid,2).').');
+            if ($pending + 0.004 < $reserved) throw new InvalidArgumentException('Invoice total cannot be less than paid plus issued cheques (Rs. '.number_format($paid + $reserved,2).').');
+            $old = $p['invoice_file'];
+            $q = $this->pdo->prepare('UPDATE material_purchases SET supplier_id=?,material_name=?,quantity=?,unit=?,unit_price=?,total_amount=?,pending_amount=?,purchase_date=?,notes=?,invoice_number=?,invoice_file=? WHERE id=? AND company_id=?');
+            $q->execute([$supplier,$lines[0][0],$lines[0][1],$lines[0][2],$lines[0][3],$total,$pending,$date,trim((string)($input['notes']??'')),$invoice,$upload ? basename($upload) : $old,$id,$this->company]);
+            $this->pdo->prepare('DELETE FROM material_purchase_items WHERE material_purchase_id=? AND company_id=?')->execute([$id, $this->company]);
+            $q = $this->pdo->prepare('INSERT INTO material_purchase_items (company_id,material_purchase_id,description,quantity,unit,unit_price,line_total) VALUES (?,?,?,?,?,?,?)');
+            foreach ($lines as $line) $q->execute(array_merge([$this->company,$id],$line));
+            if ($upload && !move_uploaded_file($file['tmp_name'], $upload)) throw new RuntimeException('Cannot save attachment.');
+            $this->pdo->commit();
+            if ($upload && $old && is_file(BASE_PATH.'/uploads/supplier_invoices/'.basename($old))) @unlink(BASE_PATH.'/uploads/supplier_invoices/'.basename($old));
+            return ['old_total'=>(float)$p['total_amount'],'new_total'=>$total];
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+            if ($upload && is_file($upload)) unlink($upload);
+            throw $e;
+        }
+    }
+
     public function payment($input)
     {
         $purchaseId = (int)($input['material_purchase_id'] ?? 0);
