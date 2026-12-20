@@ -14,10 +14,14 @@ $(function () {
   function loadSite() {
     $.getJSON(endpoint, { action: 'site', project_id: projectId }, r => {
     if (r.status !== 'success') return;
-    $('#siteStockRows').html(r.data.items.map(i => `<tr><td>${esc(i.name)}</td><td class="text-end">${Number(i.quantity).toLocaleString(undefined, { maximumFractionDigits: 3 })} ${esc(i.unit)}</td></tr>`).join('')
-      || '<tr><td colspan="2" class="text-muted">No stock at this site.</td></tr>');
-    $('#siteMachineRows').html(r.data.machines.map(m => `<tr><td>${esc(m.code)} · ${esc(m.name)}</td><td>${m.status === 'working' ? '<span class="badge bg-success">Working</span>' : '<span class="badge bg-danger">Repair</span>'}</td></tr>`).join('')
-      || '<tr><td colspan="2" class="text-muted">No machines at this site.</td></tr>');
+    const empty = (icon, msg) => `<div class="site-empty"><i class="fas ${icon}"></i><span>${msg}</span></div>`;
+    const items = r.data.items || [], machines = r.data.machines || [];
+    $('#siteStockCount').text(items.length);
+    $('#siteMachineCount').text(machines.length);
+    $('#siteStockRows').html(items.map(i => `<div class="site-row"><div class="site-row-main"><div class="site-row-name">${esc(i.name)}</div></div><div class="site-qty">${Number(i.quantity).toLocaleString(undefined, { maximumFractionDigits: 3 })} <small>${esc(i.unit)}</small></div></div>`).join('')
+      || empty('fa-box-open', 'No stock at this site yet.'));
+    $('#siteMachineRows').html(machines.map(m => `<div class="site-row"><div class="site-row-main"><div class="site-row-name">${esc(m.name)}</div><div class="site-row-sub">${esc(m.code)}</div></div>${m.status === 'working' ? '<span class="site-pill site-pill-ok">Working</span>' : '<span class="site-pill site-pill-bad">Repair</span>'}</div>`).join('')
+      || empty('fa-truck-monster', 'No machines at this site yet.'));
     });
   }
 

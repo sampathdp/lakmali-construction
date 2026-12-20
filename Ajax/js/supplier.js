@@ -76,7 +76,9 @@ $(document).ready(function () {
       $("#ledgerClosing").text(Number(r.data.closing_balance).toFixed(2));
       $("#ledgerRows").empty();
       r.data.rows.forEach(row => {
-        const actions = row.payment_id && ["Issued","Pending"].includes(row.status) ? `<button class="btn btn-sm btn-outline-primary cheque-status" data-id="${row.payment_id}">Update</button>` : "";
+        const upd = row.payment_id && ["Issued","Pending"].includes(row.status) ? `<button class="btn btn-sm btn-outline-primary cheque-status" data-id="${row.payment_id}">Update</button>` : "";
+        const del = row.payment_id ? `<button class="btn btn-sm btn-outline-danger ledger-delete-payment" data-id="${row.payment_id}" title="Delete payment"><i class="fas fa-trash"></i></button>` : "";
+        const actions = (upd || del) ? `<div class="d-flex gap-1">${upd}${del}</div>` : "";
         $("#ledgerRows").append(`<tr><td>${escHtml(row.date)}</td><td>${escHtml(row.project)}</td><td>${escHtml(row.type)}</td><td>${escHtml(row.reference)}</td><td>${Number(row.debit).toFixed(2)}</td><td>${Number(row.credit).toFixed(2)}</td><td>${Number(row.balance).toFixed(2)}</td><td>${escHtml(row.status)}</td><td>${actions}</td></tr>`);
       });
     });
@@ -95,6 +97,13 @@ $(document).ready(function () {
       let date="";
       if (r.value === "Realized") { const d=await Swal.fire({title:"Actual realization date",input:"date",showCancelButton:true}); if (!d.isConfirmed) return; date=d.value; }
       $.post("../../Ajax/php/supplier_payment.php",{action:"status",id,status:r.value,actual_realization_date:date},function (res) { if (res.status === "success") { loadLedger(); suppliersTable.ajax.reload(); } else showAlert("error",res.message); }).fail(xhr => showAlert("error",xhr.responseJSON?.message || "Could not update cheque"));
+    });
+  });
+  $(document).on("click", ".ledger-delete-payment", function () {
+    const id=$(this).data("id");
+    Swal.fire({title:"Delete this payment?",text:"It will be removed from the ledger. Realized amounts are added back to the invoice balance.",icon:"warning",showCancelButton:true,confirmButtonColor:"#dc2626",confirmButtonText:"Delete"}).then(r => {
+      if (!r.isConfirmed) return;
+      $.post("../../Ajax/php/supplier_payment.php",{action:"delete",id},function (res) { if (res.status === "success") { showAlert("success",res.message); loadLedger(); suppliersTable.ajax.reload(); } else showAlert("error",res.message); }).fail(xhr => showAlert("error",xhr.responseJSON?.message || "Could not delete payment"));
     });
   });
   // Handle form submission
