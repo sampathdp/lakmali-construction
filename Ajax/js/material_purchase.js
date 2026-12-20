@@ -89,7 +89,7 @@ $(document).ready(function () {
       {
         data: "advance_paid",
         render: function (data, type, row) {
-          const paid = Math.max(0, parseFloat(row.total_amount) - parseFloat(row.pending_amount));
+          const paid = parseFloat(row.total_amount) - parseFloat(row.pending_amount);
           return `<span class="text-success">Rs. ${paid.toFixed(2)}</span>`;
         },
       },
@@ -99,6 +99,9 @@ $(document).ready(function () {
           let pending = parseFloat(data);
           if (pending > 0) {
               return `<span class="text-danger fw-bold">Rs. ${pending.toFixed(2)}</span>`;
+          }
+          if (pending < 0) {
+              return `<span class="text-primary fw-bold">Credit Rs. ${Math.abs(pending).toFixed(2)}</span>`;
           }
           return `<span class="text-success fw-bold">Rs. 0.00</span>`;
         },
@@ -290,7 +293,6 @@ $(document).ready(function () {
       
       $("#payment_purchase_id").val(purchaseId);
       $("#payment_max_amount").text(pendingAmount);
-      $("#payment_amount").attr("max", pendingAmount);
       $("#payment_amount").val(pendingAmount);
       document.getElementById('payment_date').valueAsDate = new Date();
       
@@ -353,8 +355,7 @@ $(document).ready(function () {
   function updateChequeSummary() {
     const out = supplierOutstanding(), amt = chequeTotal();
     $("#chq_outstanding").text(fmt(out));
-    $("#chq_total").attr("max", out.toFixed(2));
-    $("#chq_after").html($("#chq_supplier").val() && amt > 0 ? "Outstanding after payment: <b class='" + (amt > out + 0.004 ? "text-danger" : "text-success") + "'>" + fmt(out - amt) + "</b>" : "");
+    $("#chq_after").html($("#chq_supplier").val() && amt > 0 ? "Outstanding after payment: <b class='" + (amt > out + 0.004 ? "text-warning" : "text-success") + "'>" + fmt(out - amt) + "</b>" + (amt > out + 0.004 ? " <small class='text-muted'>(overpayment: excess is kept as credit on the last invoice)</small>" : "") : "");
   }
 
   $("#openChequeBtn").on("click", function () {
@@ -389,7 +390,6 @@ $(document).ready(function () {
     if (!$("#chq_supplier").val()) return showAlert("error", "Select a supplier");
     const total = chequeTotal(), out = supplierOutstanding();
     if (total <= 0) return showAlert("error", "Enter the total amount");
-    if (total > out + 0.004) return showAlert("error", "Amount (" + total.toFixed(2) + ") exceeds supplier outstanding (" + out.toFixed(2) + ")");
     // Settle oldest invoices first
     const allocations = []; let left = Math.round(total * 100);
     for (const p of supplierInvoices()) {
@@ -397,6 +397,11 @@ $(document).ready(function () {
       const give = Math.min(left, Math.round(parseFloat(p.pending_amount) * 100));
       allocations.push({ purchase_id: p.id, amount: (give / 100).toFixed(2) });
       left -= give;
+    }
+    // Overpayment: the excess is recorded on the last allocated invoice (its pending balance goes negative = credit)
+    if (left > 0) {
+      if (allocations.length) { const last = allocations[allocations.length - 1]; last.amount = ((Math.round(parseFloat(last.amount) * 100) + left) / 100).toFixed(2); }
+      else { const inv = supplierInvoices(); allocations.push({ purchase_id: inv[inv.length - 1].id, amount: (left / 100).toFixed(2) }); }
     }
     const btn = $("#saveChequeBtn"), label = btn.html();
     btn.prop("disabled", true).html('<span class="spinner-border spinner-border-sm me-1"></span> Saving...');

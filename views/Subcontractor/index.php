@@ -100,31 +100,11 @@ $canEdit = hasPagePermission('Edit');
                 </div>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle text-nowrap">
-                        <thead><tr><th>Date</th><th>Project</th><th>Type</th><th>Reference</th><th class="text-end">Amount</th><th class="text-end">Paid</th><th class="text-end">Balance</th><th></th><th class="text-end">Actions</th></tr></thead>
+                        <thead><tr><th>Date</th><th>Project</th><th>Type</th><th>Reference</th><th class="text-end">Amount</th><th class="text-end">Paid</th><th class="text-end">Balance</th><th></th></tr></thead>
                         <tbody id="ledgerRows"></tbody>
                     </table>
                 </div>
             </div>
-        </div></div>
-    </div>
-
-    <div class="modal fade" id="payEditModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-            <form id="payEditForm">
-                <div class="modal-header"><h5 class="modal-title">Edit advance / payment</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                <div class="modal-body">
-                    <input type="hidden" name="payment_id">
-                    <div class="row g-2">
-                        <div class="col-6"><label class="form-label">Type</label><select name="payment_type" class="form-select"><option value="advance">Advance</option><option value="payment">Other payment</option></select></div>
-                        <div class="col-6"><label class="form-label">Method</label><select name="payment_method" class="form-select"><option value="cash">Cash</option><option value="bank">Bank</option></select></div>
-                        <div class="col-6"><label class="form-label">Date</label><input type="date" name="payment_date" class="form-control" required></div>
-                        <div class="col-6"><label class="form-label">Amount</label><input type="number" name="amount" min="0.01" step="0.01" class="form-control" required></div>
-                        <div class="col-12"><label class="form-label">Reference</label><input name="reference_number" class="form-control"></div>
-                        <div class="col-12"><label class="form-label">Remarks</label><textarea name="remarks" rows="2" class="form-control"></textarea></div>
-                    </div>
-                </div>
-                <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary">Update</button></div>
-            </form>
         </div></div>
     </div>
 

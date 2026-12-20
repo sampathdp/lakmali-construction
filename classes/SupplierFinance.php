@@ -175,7 +175,6 @@ class SupplierFinance
             $p = $this->one('SELECT * FROM material_purchases WHERE id=? AND company_id=? FOR UPDATE',[$purchaseId,$this->company]);
             if (!$p) throw new InvalidArgumentException('Purchase not found.');
             $reserved = $this->one("SELECT COALESCE(SUM(amount),0) total FROM supplier_payments WHERE material_purchase_id=? AND company_id=? AND status IN ('Issued','Pending')",[$purchaseId,$this->company]);
-            if ($amount > round((float)$p['pending_amount'] - (float)$reserved['total'],2)) throw new InvalidArgumentException('Payment exceeds available balance.');
             $q=$this->pdo->prepare('INSERT INTO supplier_payments (company_id,material_purchase_id,amount,payment_date,notes,payment_method,reference_number,cheque_number,cheque_date,cheque_type,expected_realization_date,status,request_key) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)');
             $q->execute([$this->company,$purchaseId,$amount,$date,trim((string)($input['notes']??'')),$method,trim((string)($input['reference_number']??'')) ?: null,$cheque,$chequeDate,$type,$expected,$status,$key]);
             $id=(int)$this->pdo->lastInsertId();
@@ -215,7 +214,6 @@ class SupplierFinance
                 if ($supplier !== null && (int)$p['supplier_id'] !== $supplier) throw new InvalidArgumentException('All invoices on one payment must belong to the same supplier.');
                 $supplier = (int)$p['supplier_id'];
                 $reserved = $this->one("SELECT COALESCE(SUM(amount),0) total FROM supplier_payments WHERE material_purchase_id=? AND company_id=? AND status IN ('Issued','Pending')",[$pid,$this->company]);
-                if ($amount > round((float)$p['pending_amount'] - (float)$reserved['total'],2)) throw new InvalidArgumentException('Amount exceeds available balance on invoice '.$p['invoice_number'].'.');
                 $ins->execute([$this->company,$pid,$amount,$date,trim((string)($input['notes']??'')),$method,$cheque,$chequeDate,$type,$expected,$status,md5($key.'|'.$pid)]);
                 $ids[] = (int)$this->pdo->lastInsertId();
                 if (!$isCheque) $this->deduct($pid,$amount);
@@ -251,11 +249,9 @@ class SupplierFinance
             if ($delta != 0) {
                 if (in_array($status,['Bounced','Cancelled'],true)) throw new InvalidArgumentException('Amount cannot be changed for a '.$status.' payment.');
                 if ($status === 'Realized') {
-                    if ($delta > (float)$p['pending_amount'] + 0.004) throw new InvalidArgumentException('Amount exceeds the invoice balance.');
                     $this->pdo->prepare('UPDATE material_purchases SET pending_amount=pending_amount-? WHERE id=? AND company_id=?')->execute([$delta,$p['id'],$this->company]);
                 } else {
                     $r = $this->one("SELECT COALESCE(SUM(amount),0) total FROM supplier_payments WHERE material_purchase_id=? AND company_id=? AND status IN ('Issued','Pending')",[$p['id'],$this->company]);
-                    if ($delta > round((float)$p['pending_amount'] - (float)$r['total'],2) + 0.004) throw new InvalidArgumentException('Amount exceeds the available balance.');
                 }
             }
             $cheque = $pay['cheque_number']; $type = $pay['cheque_type']; $cdate = $pay['cheque_date']; $exp = $pay['expected_realization_date'];
@@ -294,8 +290,8 @@ class SupplierFinance
 
     private function deduct($purchaseId,$amount)
     {
-        $q=$this->pdo->prepare('UPDATE material_purchases SET pending_amount=pending_amount-? WHERE id=? AND company_id=? AND pending_amount>=?');
-        $q->execute([$amount,$purchaseId,$this->company,$amount]);
+        $q=$this->pdo->prepare('UPDATE material_purchases SET pending_amount=pending_amount-? WHERE id=? AND company_id=?');
+        $q->execute([$amount,$purchaseId,$this->company]);
         if ($q->rowCount() !== 1) throw new RuntimeException('Purchase balance changed.');
     }
 

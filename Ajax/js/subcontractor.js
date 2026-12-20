@@ -14,7 +14,7 @@ $(function () {
       <td class="text-end">${money(c.sub_orders)}</td><td class="text-end">${money(c.advances)}</td><td class="text-end">${money(c.payments)}</td>
       <td class="text-end fw-bold ${Number(c.outstanding) > 0 ? 'text-danger' : ''}">${money(c.outstanding)}</td>
       <td>${c.status === 'active' ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-secondary">Inactive</span>'}</td>
-      <td class="text-end"><div class="btn-group btn-group-sm"><button class="btn btn-outline-primary ledger" data-id="${c.id}">Ledger</button>${window.SUB_CAN_EDIT ? `<button class="btn btn-outline-secondary edit" data-id="${c.id}">Edit</button>` : ''}</div></td>
+      <td class="text-end"><div class="btn-group btn-group-sm"><button class="btn btn-outline-primary ledger" data-id="${c.id}">Ledger</button><a class="btn btn-outline-success" href="payments.php?id=${c.id}">Payments</a>${window.SUB_CAN_EDIT ? `<button class="btn btn-outline-secondary edit" data-id="${c.id}">Edit</button>` : ''}</div></td>
     </tr>`).join('') || '<tr><td colspan="9" class="text-muted">No subcontractors found.</td></tr>');
   }
 
@@ -59,8 +59,8 @@ $(function () {
       $('#ledgerRows').html(d.rows.map(x => `<tr><td>${esc(x.date)}</td><td>${esc(x.project_name)}</td><td>${type[x.type] || esc(x.type)}</td><td>${esc(x.reference || '')}</td>
         <td class="text-end">${Number(x.debit) ? money(x.debit) : ''}</td><td class="text-end">${Number(x.credit) ? money(x.credit) : ''}</td><td class="text-end fw-semibold">${money(x.balance)}</td>
         <td>${x.attachment ? `<button class="btn btn-sm btn-link download" data-table="${x.type === 'bill' ? 'subcontractor_bills' : 'subcontractor_payments'}" data-id="${x.id}">File</button>` : ''}</td>
-        <td class="text-end">${window.SUB_CAN_EDIT && x.type !== 'bill' ? `<div class="btn-group btn-group-sm"><button class="btn btn-outline-primary pay-edit" data-id="${x.id}">Edit</button><button class="btn btn-outline-danger pay-del" data-id="${x.id}">Delete</button></div>` : ''}</td></tr>`).join('')
-        || '<tr><td colspan="9" class="text-muted">No entries yet.</td></tr>');
+        </tr>`).join('')
+        || '<tr><td colspan="8" class="text-muted">No entries yet.</td></tr>');
     });
   }
   $('#contractorRows').on('click', '.ledger', function () {
@@ -69,24 +69,6 @@ $(function () {
     $('#ledgerRows').html('<tr><td colspan="9" class="text-muted">Loading…</td></tr>');
     bootstrap.Modal.getOrCreateInstance('#ledgerModal').show();
     loadLedger();
-  });
-  $('#ledgerRows').on('click', '.pay-edit', function () {
-    const x = ledgerRowsData.find(r => r.type !== 'bill' && r.id == $(this).data('id')), f = $('#payEditForm')[0];
-    f.payment_id.value = x.id; f.payment_type.value = x.type; f.payment_method.value = x.payment_method || 'cash';
-    f.payment_date.value = x.date; f.amount.value = x.credit; f.reference_number.value = x.reference || ''; f.remarks.value = x.remarks || '';
-    bootstrap.Modal.getOrCreateInstance('#payEditModal').show();
-  });
-  $('#payEditForm').on('submit', function (e) {
-    e.preventDefault();
-    $.ajax({ url: endpoint, type: 'POST', data: $(this).serialize() + '&action=update_payment', dataType: 'json' })
-      .done(r => { if (r.status !== 'success') return toast('error', r.message); bootstrap.Modal.getInstance('#payEditModal').hide(); toast('success', 'Payment updated'); loadLedger(); load(); })
-      .fail(x => toast('error', x.responseJSON?.message || 'Could not update'));
-  });
-  $('#ledgerRows').on('click', '.pay-del', function () {
-    if (!confirm('Delete this payment? This cannot be undone.')) return;
-    $.ajax({ url: endpoint, type: 'POST', data: { action: 'delete_payment', id: $(this).data('id') }, dataType: 'json' })
-      .done(r => { if (r.status !== 'success') return toast('error', r.message); toast('success', 'Payment deleted'); loadLedger(); load(); })
-      .fail(x => toast('error', x.responseJSON?.message || 'Could not delete'));
   });
   $('#ledgerRows').on('click', '.download', function () {
     $.ajax({ url: endpoint, data: { action: 'attachment', table: $(this).data('table'), id: $(this).data('id') }, xhrFields: { responseType: 'blob' },
