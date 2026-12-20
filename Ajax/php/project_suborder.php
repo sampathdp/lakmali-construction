@@ -28,6 +28,14 @@ try {
         $_POST['payment_type']=$action;
         $id=$service->payment($_POST,$_FILES['attachment']??null);AuditLog::logCreate($_SESSION['company_id']??1,'subcontractor_payments',$id,'Subcontractor payment recorded');
         echo json_encode(['status'=>'success','id'=>$id,'message'=>'Payment recorded.']);
+    } elseif ($action==='update_payment') {
+        requirePagePermission('Edit');
+        $id=$service->updatePayment($_POST,$_FILES['attachment']??null);AuditLog::logUpdate($_SESSION['company_id']??1,'subcontractor_payments',$id,'payment',null,null,'Subcontractor payment updated');
+        echo json_encode(['status'=>'success','id'=>$id,'message'=>'Payment updated.']);
+    } elseif ($action==='delete_payment') {
+        requirePagePermission('Delete');
+        $old=$service->deletePayment((int)($_POST['id']??0));AuditLog::logDelete($_SESSION['company_id']??1,'subcontractor_payments',(int)$old['id'],'Subcontractor payment deleted');
+        echo json_encode(['status'=>'success','message'=>'Payment deleted.']);
     } elseif ($action==='overview') {
         requirePagePermission('View');
         echo json_encode(['status'=>'success','data'=>$service->overview((int)($_GET['project_id']??0),$_GET['from']??'',$_GET['to']??'')]);

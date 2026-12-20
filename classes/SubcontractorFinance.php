@@ -103,13 +103,38 @@ class SubcontractorFinance
             return (int)$this->pdo->lastInsertId();
         } catch (Throwable $e) { if ($attachment) @unlink(BASE_PATH.'/uploads/subcontractors/'.$attachment); throw $e; }
     }
+    public function updatePayment($input,$file)
+    {
+        $id=(int)($input['payment_id']??0);
+        $old=$this->row('SELECT * FROM subcontractor_payments WHERE id=? AND company_id=?',[$id,$this->company]);
+        if (!$old) throw new InvalidArgumentException('Payment not found.');
+        $type=$input['payment_type']??'';$method=$input['payment_method']??'';
+        if (!in_array($type,['advance','payment'],true) || !in_array($method,['cash','bank'],true)) throw new InvalidArgumentException('Invalid payment type or method.');
+        $date=$this->validDate($input['payment_date']??'');$amount=$this->amount($input['amount']??0);
+        $reference=trim((string)($input['reference_number']??''));
+        $new=$this->storeAttachment($file);
+        try {
+            $q=$this->pdo->prepare('UPDATE subcontractor_payments SET payment_type=?,payment_date=?,amount=?,payment_method=?,reference_number=?,remarks=?,attachment=? WHERE id=? AND company_id=?');
+            $q->execute([$type,$date,$amount,$method,$reference?:null,trim((string)($input['remarks']??'')),$new?:$old['attachment'],$id,$this->company]);
+        } catch (Throwable $e) { if ($new) @unlink(BASE_PATH.'/uploads/subcontractors/'.$new); throw $e; }
+        if ($new && $old['attachment']) @unlink(BASE_PATH.'/uploads/subcontractors/'.$old['attachment']);
+        return $id;
+    }
+    public function deletePayment($id)
+    {
+        $old=$this->row('SELECT * FROM subcontractor_payments WHERE id=? AND company_id=?',[(int)$id,$this->company]);
+        if (!$old) throw new InvalidArgumentException('Payment not found.');
+        $this->pdo->prepare('DELETE FROM subcontractor_payments WHERE id=? AND company_id=?')->execute([(int)$id,$this->company]);
+        if ($old['attachment']) @unlink(BASE_PATH.'/uploads/subcontractors/'.$old['attachment']);
+        return $old;
+    }
     public function ledger($contractor,$project=0,$from='',$to='')
     {
         if (!$this->row('SELECT id FROM subcontractors WHERE id=? AND company_id=?',[$contractor,$this->company])) throw new InvalidArgumentException('Subcontractor not found.');
         if ($from) $this->validDate($from);if ($to) $this->validDate($to);
         $where='company_id=? AND subcontractor_id=?';$params=[$this->company,$contractor];
         if ($project) {$where.=' AND project_id=?';$params[]=$project;}
-        $q=$this->pdo->prepare("SELECT id,project_id,bill_date date,'bill' type,reference_number reference,amount debit,0 credit,attachment,remarks FROM subcontractor_bills WHERE $where AND status='approved' UNION ALL SELECT id,project_id,payment_date,payment_type,reference_number,0,amount,attachment,remarks FROM subcontractor_payments WHERE $where ORDER BY date,id");
+        $q=$this->pdo->prepare("SELECT id,project_id,bill_date date,'bill' type,reference_number reference,amount debit,0 credit,attachment,remarks,NULL payment_method FROM subcontractor_bills WHERE $where AND status='approved' UNION ALL SELECT id,project_id,payment_date,payment_type,reference_number,0,amount,attachment,remarks,payment_method FROM subcontractor_payments WHERE $where ORDER BY date,id");
         $q->execute(array_merge($params,$params));$rows=$q->fetchAll(PDO::FETCH_ASSOC);$opening=0;$output=[];$bills=0;$advances=0;$payments=0;
         foreach($rows as $r) {
             $delta=(float)$r['debit']-(float)$r['credit'];

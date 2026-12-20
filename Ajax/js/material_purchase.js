@@ -88,8 +88,9 @@ $(document).ready(function () {
       },
       {
         data: "advance_paid",
-        render: function (data) {
-          return `<span class="text-success">Rs. ${parseFloat(data).toFixed(2)}</span>`;
+        render: function (data, type, row) {
+          const paid = Math.max(0, parseFloat(row.total_amount) - parseFloat(row.pending_amount));
+          return `<span class="text-success">Rs. ${paid.toFixed(2)}</span>`;
         },
       },
       {

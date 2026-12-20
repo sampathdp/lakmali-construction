@@ -26,7 +26,10 @@
   function loadOverview() {
     $.get(endpoint,{action:'overview',project_id:projectId},r=>{
       if(r.status!=='success')return;const body=document.getElementById('subOverviewRows');body.innerHTML='';
-      r.data.forEach(c=>{const l=c.ledger,tr=body.insertRow();[c.name,l.bills,l.advances,l.payments,l.outstanding].forEach((v,i)=>tr.insertCell().textContent=i?`Rs. ${Number(v).toFixed(2)}`:v);});
+      r.data.forEach(c=>{const l=c.ledger,tr=body.insertRow();[c.name,l.bills,l.advances,l.payments,l.outstanding].forEach((v,i)=>tr.insertCell().textContent=i?`Rs. ${Number(v).toFixed(2)}`:v);
+        const btn=document.createElement('button');btn.className='btn btn-sm btn-outline-primary';btn.textContent='Manage payments';
+        btn.onclick=()=>{document.getElementById('ledgerContractor').value=c.id;bootstrap.Modal.getOrCreateInstance(document.getElementById('subLedgerModal')).show();};
+        tr.insertCell().appendChild(btn);});
     });
   }
   function loadCosts() {
@@ -46,8 +49,29 @@
       const body=document.getElementById('subLedgerRows');body.innerHTML='';d.rows.forEach(row=>{const tr=body.insertRow();const project=projects.find(p=>p.id==row.project_id)?.name||row.project_id;
         [row.date,project,row.type==='bill'?'sub order':row.type,row.reference||'',Number(row.debit).toFixed(2),Number(row.credit).toFixed(2),Number(row.balance).toFixed(2)].forEach(value=>{tr.insertCell().textContent=value;});
         const cell=tr.insertCell();if(row.attachment){const btn=document.createElement('button');btn.className='btn btn-sm btn-link';btn.textContent='Download';btn.onclick=()=>download(row.type==='bill'?'subcontractor_bills':'subcontractor_payments',row.id);cell.appendChild(btn);}
+        const act=tr.insertCell();
+        if(row.type!=='bill'){
+          const ed=document.createElement('button');ed.className='btn btn-sm btn-outline-primary me-1';ed.textContent='Edit';ed.onclick=()=>editPayment(row,id);
+          const de=document.createElement('button');de.className='btn btn-sm btn-outline-danger';de.textContent='Delete';de.onclick=()=>deletePayment(row.id);
+          act.append(ed,de);
+        }
       });
     });
+  }
+  function editPayment(row,contractorId) {
+    const f=document.getElementById('subPaymentForm');f.reset();
+    document.getElementById('subPaymentId').value=row.id;
+    f.elements.subcontractor_id.value=contractorId;f.elements.subcontractor_id.disabled=true;
+    f.elements.action.value=row.type;f.elements.payment_date.value=row.date;f.elements.amount.value=row.credit;
+    f.elements.payment_method.value=row.payment_method||'cash';f.elements.reference_number.value=row.reference||'';f.elements.remarks.value=row.remarks||'';
+    document.getElementById('subPaymentTitle').textContent='Edit advance / payment';
+    f.querySelector('.modal-footer button').textContent='Update payment';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('subPaymentModal')).show();
+  }
+  function deletePayment(id) {
+    if(!confirm('Delete this payment? This cannot be undone.'))return;
+    const d=new FormData();d.append('action','delete_payment');d.append('id',id);
+    post(d,()=>{loadLedger();loadOverview();toast('success','Payment deleted');});
   }
   function download(table,id) {
     $.ajax({url:endpoint,data:{action:'attachment',table,id},xhrFields:{responseType:'blob'},success(blob){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='subcontractor-document';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}});
@@ -60,6 +84,9 @@
     document.getElementById('subLedgerModal').addEventListener('shown.bs.modal',loadLedger);
     document.getElementById('contractorForm').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget,d=new FormData(f);d.append('action','contractor');post(d,()=>{close(f);loadContractors();toast('success','Subcontractor saved')});});
     document.getElementById('subOrderForm').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget,d=new FormData(f);d.append('action','save');d.append('project_id',projectId);d.append('request_key',costKey);post(d,()=>{costKey=makeKey();close(f);loadCosts();toast('success','Sub order and bill saved');setTimeout(()=>location.reload(),500)});});
-    document.getElementById('subPaymentForm').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget,d=new FormData(f);d.append('project_id',projectId);d.append('request_key',paymentKey);post(d,()=>{paymentKey=makeKey();close(f);loadLedger();loadOverview();toast('success','Payment saved')});});
+    document.getElementById('subPaymentForm').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget,editing=!!document.getElementById('subPaymentId').value;f.elements.subcontractor_id.disabled=false;const d=new FormData(f);
+      if(editing){d.set('payment_type',f.elements.action.value);d.set('action','update_payment');}
+      d.append('project_id',projectId);d.append('request_key',paymentKey);post(d,()=>{paymentKey=makeKey();close(f);loadLedger();loadOverview();toast('success',editing?'Payment updated':'Payment saved')});});
+    document.getElementById('subPaymentModal').addEventListener('hidden.bs.modal',()=>{const f=document.getElementById('subPaymentForm');f.reset();document.getElementById('subPaymentId').value='';f.elements.subcontractor_id.disabled=false;document.getElementById('subPaymentTitle').textContent='Subcontractor advance / payment';f.querySelector('.modal-footer button').textContent='Record payment';f.elements.payment_date.value=today();});
   });
 })();
