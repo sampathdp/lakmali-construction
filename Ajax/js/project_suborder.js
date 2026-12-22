@@ -26,18 +26,29 @@
   function loadOverview() {
     $.get(endpoint,{action:'overview',project_id:projectId},r=>{
       if(r.status!=='success')return;const body=document.getElementById('subOverviewRows');body.innerHTML='';
-      r.data.forEach(c=>{const l=c.ledger,tr=body.insertRow();[c.name,l.bills,l.advances,l.payments,l.outstanding].forEach((v,i)=>tr.insertCell().textContent=i?`Rs. ${Number(v).toFixed(2)}`:v);
+      if(!r.data.length){body.innerHTML='<tr><td colspan="6" class="text-center muted py-4">No subcontractors yet.</td></tr>';return;}
+      const money=v=>`Rs. ${Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+      r.data.forEach(c=>{const l=c.ledger,tr=body.insertRow();
+        const who=tr.insertCell();who.innerHTML=`<div class="pv-who"><span class="pv-avatar">${esc((c.name||'?').trim().charAt(0).toUpperCase())}</span><span>${esc(c.name)}</span></div>`;
+        [l.bills,l.advances,l.payments].forEach(v=>{const td=tr.insertCell();td.className='num';td.textContent=money(v);});
+        const out=Number(l.outstanding),td=tr.insertCell();td.className='num';
+        // negative = we paid more than ordered (overpaid / advance held)
+        const cls=Math.abs(out)<0.005?'zero':(out>0?'neg':'pos'),label=Math.abs(out)<0.005?'Settled':(out>0?'Owed':'Overpaid');
+        td.innerHTML=`<span class="pv-badge ${cls}" title="${label}">${esc(money(out))}</span>`;
+        const act=tr.insertCell();act.className='text-end';
         const btn=document.createElement('button');btn.className='btn btn-sm btn-outline-primary';btn.textContent='Manage payments';
         btn.onclick=()=>{location.href=`../Subcontractor/payments.php?id=${c.id}&project_id=${projectId}`;};
-        tr.insertCell().appendChild(btn);});
+        act.appendChild(btn);});
     });
   }
   function loadCosts() {
     $.get(endpoint,{action:'get',project_id:projectId},r=>{
       const body=document.querySelector('#subOrdersTable tbody');body.innerHTML='';if(r.status!=='success')return toast('error',r.message);
-      if(!r.data.length){body.innerHTML='<tr><td colspan="6">No subcontractor costs recorded.</td></tr>';return;}
+      if(!r.data.length){body.innerHTML='<tr><td colspan="6" class="text-center muted py-4">No subcontractor costs recorded.</td></tr>';return;}
       r.data.forEach((item,i)=>{const tr=body.insertRow();
-        [i+1,item.date,item.subcontractor_name||item.contractor_name,item.order_details||'',`Rs. ${Number(item.amount).toFixed(2)}`,'Recognized cost'].forEach(value=>{const td=tr.insertCell();td.textContent=value;});
+        [[i+1,'muted'],[item.date,'muted'],[item.subcontractor_name||item.contractor_name,'strong'],[item.order_details||'','']].forEach(([value,cls])=>{const td=tr.insertCell();td.textContent=value;td.className=cls;});
+        const amt=tr.insertCell();amt.className='num strong';amt.textContent=`Rs. ${Number(item.amount).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+        const st=tr.insertCell();st.className='text-end';st.innerHTML='<span class="pv-badge info">Recognized cost</span>';
       });
     });
   }

@@ -102,7 +102,7 @@ function openModal(empId, empName, dateStr, currentStatus, otHours = 0, rec = {}
     const has = rec && rec.status && rec.status !== 'none';
     document.getElementById('attDailyRate').value=(has && rec.daily_rate!=null ? rec.daily_rate : emp?.daily_rate)||0;
     document.getElementById('attOtRate').value=(has && rec.ot_rate!=null ? rec.ot_rate : emp?.ot_rate)||0;
-    document.getElementById('attProject').value=(has && rec.project_id) ? String(rec.project_id) : '';
+    document.getElementById('attProject').value=(has && rec.project_id) ? String(rec.project_id) : (new URLSearchParams(location.search).get('project_id')||'');
     document.getElementById('attNotes').value=has ? (rec.notes||'') : '';
     
     if(!attendanceModal) {

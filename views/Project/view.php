@@ -119,7 +119,18 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
         .table tbody td { padding: .9rem 1.1rem; vertical-align: middle; border-bottom: 1px solid #f1f5f9; }
         .table tbody tr:last-child td { border-bottom: none; }
         .table tbody tr:hover { background: #f8fafc; }
-        .pv-panel .table-responsive { margin: 0 -1.4rem -1.25rem; }
+        .pv-panel .pv-panel-body > .table-responsive { margin: 0 -1.4rem -1.25rem; }
+        .pv-panel > .table-responsive { margin: 0; }
+        .table th.num, .table td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .table td.muted { color: var(--pv-muted); }
+        .table td.strong { font-weight: 600; color: var(--pv-ink); }
+        .table .pv-badge { display: inline-block; padding: .25rem .65rem; border-radius: 999px; font-size: .75rem; font-weight: 700; white-space: nowrap; }
+        .pv-badge.pos { background: var(--pv-green-soft); color: #065f46; }
+        .pv-badge.neg { background: var(--pv-red-soft); color: #991b1b; }
+        .pv-badge.zero { background: #f1f5f9; color: var(--pv-muted); }
+        .pv-badge.info { background: #eef2ff; color: #4338ca; }
+        .pv-avatar { width: 34px; height: 34px; border-radius: 50%; background: #eef2ff; color: #4338ca; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: .85rem; flex: none; }
+        .pv-who { display: flex; align-items: center; gap: .7rem; font-weight: 600; }
         .pv-panel .pv-panel-body > .table-responsive:first-child { margin-top: 0; }
         .dataTables_wrapper .dataTables_length, .dataTables_wrapper .dataTables_filter, .dataTables_wrapper .dataTables_info, .dataTables_wrapper .dataTables_paginate { padding: .9rem 1.1rem; font-size: .85rem; color: var(--pv-muted); }
         .dataTables_wrapper .dataTables_filter input { border: 1px solid #cbd5e1; border-radius: 10px; padding: .4rem .85rem; margin-left: .5rem; outline: none; }
@@ -223,6 +234,7 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                             <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-materials" type="button"><i class="fas fa-truck-ramp-box"></i>Materials</button></li>
                             <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-subs" type="button"><i class="fas fa-people-carry-box"></i>Subcontractors</button></li>
                             <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-site" type="button"><i class="fas fa-warehouse"></i>Site stock &amp; machines</button></li>
+                            <li class="nav-item"><a class="nav-link" href="../Employee/attendance.php?project_id=<?= (int)$project->id ?>"><i class="fas fa-user-check"></i>Mark attendance</a></li>
                         </ul>
                     </div>
 
@@ -349,7 +361,7 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
 
                         <!-- SUBCONTRACTORS -->
                         <div class="tab-pane fade" id="tab-subs">
-                            <div class="pv-panel mb-4"><div class="pv-panel-head"><h5>Subcontractor reconciliation</h5><small>Outstanding = sub orders minus advances and payments.</small></div><div class="table-responsive"><table class="table"><thead><tr><th>Subcontractor</th><th>Sub orders</th><th>Advances</th><th>Payments</th><th>Outstanding</th><th>Actions</th></tr></thead><tbody id="subOverviewRows"></tbody></table></div></div>
+                            <div class="pv-panel mb-4"><div class="pv-panel-head"><h5>Subcontractor reconciliation</h5><small>Outstanding = sub orders minus advances and payments.</small></div><div class="table-responsive"><table class="table"><thead><tr><th>Subcontractor</th><th class="num">Sub orders</th><th class="num">Advances</th><th class="num">Payments</th><th class="num">Outstanding</th><th class="text-end">Actions</th></tr></thead><tbody id="subOverviewRows"></tbody></table></div></div>
                             <div class="pv-panel">
                                 <div class="pv-panel-head">
                                     <h5><span class="ico ic-amber"><i class="fas fa-people-carry-box"></i></span>Subcontractor orders &amp; bills</h5>
@@ -361,8 +373,8 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                                     </div>
                                 </div>
                                 <div class="table-responsive">
-                                    <table id="subOrdersTable" class="table table-hover dt-responsive nowrap" style="width:100%">
-                                        <thead><tr><th>#</th><th>Date</th><th>Contractor</th><th>Order details</th><th>Amount</th><th class="text-end">Actions</th></tr></thead>
+                                    <table id="subOrdersTable" class="table table-hover" style="width:100%">
+                                        <thead><tr><th>#</th><th>Date</th><th>Contractor</th><th>Order details</th><th class="num">Amount</th><th class="text-end">Status</th></tr></thead>
                                         <tbody></tbody>
                                     </table>
                                 </div>
