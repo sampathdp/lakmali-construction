@@ -121,16 +121,6 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
         .table tbody tr:hover { background: #f8fafc; }
         .pv-panel .pv-panel-body > .table-responsive { margin: 0 -1.4rem -1.25rem; }
         .pv-panel > .table-responsive { margin: 0; }
-        .table th.num, .table td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-        .table td.muted { color: var(--pv-muted); }
-        .table td.strong { font-weight: 600; color: var(--pv-ink); }
-        .table .pv-badge { display: inline-block; padding: .25rem .65rem; border-radius: 999px; font-size: .75rem; font-weight: 700; white-space: nowrap; }
-        .pv-badge.pos { background: var(--pv-green-soft); color: #065f46; }
-        .pv-badge.neg { background: var(--pv-red-soft); color: #991b1b; }
-        .pv-badge.zero { background: #f1f5f9; color: var(--pv-muted); }
-        .pv-badge.info { background: #eef2ff; color: #4338ca; }
-        .pv-avatar { width: 34px; height: 34px; border-radius: 50%; background: #eef2ff; color: #4338ca; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: .85rem; flex: none; }
-        .pv-who { display: flex; align-items: center; gap: .7rem; font-weight: 600; }
         .pv-panel .pv-panel-body > .table-responsive:first-child { margin-top: 0; }
         .dataTables_wrapper .dataTables_length, .dataTables_wrapper .dataTables_filter, .dataTables_wrapper .dataTables_info, .dataTables_wrapper .dataTables_paginate { padding: .9rem 1.1rem; font-size: .85rem; color: var(--pv-muted); }
         .dataTables_wrapper .dataTables_filter input { border: 1px solid #cbd5e1; border-radius: 10px; padding: .4rem .85rem; margin-left: .5rem; outline: none; }

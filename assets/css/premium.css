@@ -229,3 +229,19 @@
 .badge.bg-danger { background-color: #fee2e2 !important; color: #991b1b !important; }
 .badge.bg-info { background-color: #dbeafe !important; color: #1e40af !important; }
 .badge.bg-secondary { background-color: #f1f5f9 !important; color: #475569 !important; }
+
+/* 3b. Shared table helpers (use in any table) */
+.table th.num, .table td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.table td.muted { color: #64748b !important; }
+.table td.strong { font-weight: 600; color: #0f172a !important; }
+.table thead th:first-child, .table tbody td:first-child { padding-left: 1.4rem !important; }
+.table thead th:last-child, .table tbody td:last-child { padding-right: 1.4rem !important; }
+.pv-badge { display: inline-block; padding: .25rem .65rem; border-radius: 999px; font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.pv-badge.pos  { background: #ecfdf5; color: #065f46; }
+.pv-badge.neg  { background: #fef2f2; color: #991b1b; }
+.pv-badge.warn { background: #fffbeb; color: #92400e; }
+.pv-badge.zero { background: #f1f5f9; color: #64748b; }
+.pv-badge.info { background: #eef2ff; color: #4338ca; }
+.pv-avatar { width: 34px; height: 34px; border-radius: 50%; background: #eef2ff; color: #4338ca; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: .85rem; flex: none; }
+.pv-who { display: flex; align-items: center; gap: .7rem; font-weight: 600; }
+.table-responsive { border-radius: 0 0 16px 16px; }
