@@ -143,7 +143,10 @@ $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $month, $year);
                                 <div class="col-md-6"><label class="form-label">Advance amount</label><input id="advAmount" type="number" step="0.01" min="0" class="form-control" placeholder="0.00"></div>
                                 <div class="col-md-6"><label class="form-label">Payment method</label><select id="advMethod" class="form-select"><option value="cash">Cash</option><option value="bank">Bank</option></select></div>
                                 <div class="col-md-12"><label class="form-label">Reference</label><input id="advRef" class="form-control"></div>
-                                <div class="col-md-12 d-grid"><button type="button" class="btn btn-outline-primary" onclick="saveAdvance()"><i class="fas fa-hand-holding-usd me-2"></i> Save Advance</button></div>
+                                <div class="col-md-12"><label class="form-label">Advance notes</label><input id="advNotes" class="form-control"></div>
+                                <div class="col-md-12 d-grid"><button type="button" class="btn btn-outline-primary" onclick="saveAdvance()"><i class="fas fa-hand-holding-usd me-2"></i> <span id="advBtnText">Save Advance</span></button></div>
+                                <div class="col-md-12 d-none" id="advCancelEdit"><button type="button" class="btn btn-sm btn-link p-0" onclick="resetAdvanceForm()">Cancel edit</button></div>
+                                <div class="col-md-12"><div class="small text-muted mb-1">Outstanding advance: <strong id="advOutstanding">Rs. 0.00</strong></div><div id="advList" class="small"></div></div>
                             </div>
                         </div>
                     </div>

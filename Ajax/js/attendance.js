@@ -81,6 +81,8 @@ function renderGrid(employees) {
             } else {
                 td.innerHTML = '<i class="fas fa-minus att-none"></i>';
             }
+            const adv = emp.advances && emp.advances[dateStr];
+            if (adv) td.innerHTML += `<div class="small text-primary" title="Advance Rs. ${adv.toFixed(2)}"><i class="fas fa-coins"></i> ${adv >= 1000 ? (adv/1000).toFixed(adv%1000?1:0)+'k' : adv.toFixed(0)}</div>`;
             tr.appendChild(td);
         }
         tbody.appendChild(tr);
@@ -94,8 +96,8 @@ function openModal(empId, empName, dateStr, currentStatus, otHours = 0, rec = {}
     document.getElementById('attDate').value = dateStr;
     document.getElementById('attModalDate').textContent = `${empName} - ${dateStr}`;
     document.getElementById('attOtHours').value = otHours;
-    ['advAmount','advRef'].forEach(id=>document.getElementById(id).value='');
-    document.getElementById('advMethod').value='cash';
+    resetAdvanceForm();
+    loadAdvances(empId);
     const emp=employeeRates[empId];
     const has = rec && rec.status && rec.status !== 'none';
     document.getElementById('attDailyRate').value=(has && rec.daily_rate!=null ? rec.daily_rate : emp?.daily_rate)||0;
@@ -147,34 +149,77 @@ function newAdvanceKey() {
     return Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2,'0')).join('');
 }
 
+let editingAdvanceId = null;
+const csrf = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function resetAdvanceForm() {
+    editingAdvanceId = null;
+    ['advAmount','advRef','advNotes'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('advMethod').value = 'cash';
+    document.getElementById('advBtnText').textContent = 'Save Advance';
+    document.getElementById('advCancelEdit').classList.add('d-none');
+}
+
+let advanceRows = [];
+function loadAdvances(empId) {
+    const box = document.getElementById('advList');
+    box.innerHTML = '';
+    $.get('../../Ajax/php/attendance.php', {action:'advances', employee_id: empId, month: CURRENT_MONTH, year: CURRENT_YEAR}, r => {
+        if (r.status !== 'success') return;
+        advanceRows = r.data.rows;
+        document.getElementById('advOutstanding').textContent = 'Rs. ' + r.data.outstanding.toFixed(2);
+        box.innerHTML = advanceRows.map(a => {
+            const locked = parseFloat(a.deducted_amount) > 0 || a.status === 'deducted';
+            return `<div class="d-flex justify-content-between align-items-center border-bottom py-1">
+                <span>${esc(a.date)} - Rs. ${parseFloat(a.amount).toFixed(2)} (${esc(a.payment_method||'')})${locked ? ' <span class="badge bg-secondary">deducted</span>' : ''}</span>
+                ${locked ? '' : `<span><button type="button" class="btn btn-sm btn-link p-0 me-2" onclick="editAdvance(${+a.id})">Edit</button><button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="deleteAdvance(${+a.id})">Delete</button></span>`}
+            </div>`;
+        }).join('') || '<div class="text-muted">No advances this month</div>';
+    });
+}
+
+function editAdvance(id) {
+    const a = advanceRows.find(x => +x.id === id);
+    if (!a) return;
+    editingAdvanceId = id;
+    document.getElementById('advAmount').value = a.amount;
+    document.getElementById('advMethod').value = a.payment_method || 'cash';
+    document.getElementById('advRef').value = a.reference_number || '';
+    document.getElementById('advNotes').value = a.notes || '';
+    document.getElementById('advBtnText').textContent = 'Update Advance';
+    document.getElementById('advCancelEdit').classList.remove('d-none');
+}
+
+function deleteAdvance(id) {
+    if (!confirm('Delete this advance?')) return;
+    $.post('../../Ajax/php/attendance.php', {action:'advance_delete', id: id, csrf_token: csrf()}, res => {
+        showAlert('success', res.message);
+        resetAdvanceForm();
+        loadAdvances(document.getElementById('attEmpId').value);
+        loadAttendanceGrid();
+    }).fail(xhr => showAlert('error', xhr.responseJSON?.message || 'Failed to delete advance'));
+}
+
 function saveAdvance() {
     const amount = parseFloat(document.getElementById('advAmount').value);
     if (!(amount > 0)) { showAlert('error', 'Enter advance amount'); return; }
-    $.ajax({
-        url: '../../Ajax/php/attendance.php',
-        type: 'POST',
-        data: {
-            action: 'advance',
-            employee_id: document.getElementById('attEmpId').value,
-            date: document.getElementById('attDate').value,
-            amount: amount,
-            payment_method: document.getElementById('advMethod').value,
-            reference_number: document.getElementById('advRef').value,
-            notes: document.getElementById('attNotes').value,
-            request_key: newAdvanceKey(),
-            csrf_token: document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
-        },
-        success: function(res) {
-            if (res.status === 'success') {
-                document.getElementById('advAmount').value = '';
-                document.getElementById('advRef').value = '';
-                showAlert('success', 'Advance saved');
-            } else {
-                showAlert('error', res.message);
-            }
-        },
-        error: function(xhr) {
-            showAlert('error', xhr.responseJSON?.message || 'Failed to save advance');
-        }
-    });
+    const editing = editingAdvanceId;
+    const data = {
+        action: editing ? 'advance_update' : 'advance',
+        employee_id: document.getElementById('attEmpId').value,
+        date: document.getElementById('attDate').value,
+        amount: amount,
+        payment_method: document.getElementById('advMethod').value,
+        reference_number: document.getElementById('advRef').value,
+        notes: document.getElementById('advNotes').value,
+        csrf_token: csrf()
+    };
+    if (editing) data.id = editing; else data.request_key = newAdvanceKey();
+    $.post('../../Ajax/php/attendance.php', data, res => {
+        showAlert('success', res.message || 'Advance saved');
+        resetAdvanceForm();
+        loadAdvances(data.employee_id);
+        loadAttendanceGrid();
+    }).fail(xhr => showAlert('error', xhr.responseJSON?.message || 'Failed to save advance'));
 }

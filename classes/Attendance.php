@@ -36,7 +36,9 @@ class Attendance {
                     'rate' => $row['rate'],
                     'salary_type' => $row['salary_type'],
                     'ot_rate' => $row['ot_rate'],
-                    'attendance' => []
+                    'attendance' => [],
+                    'advances' => [],
+                    'advance_outstanding' => 0
                 ];
             }
             if ($row['date']) {
@@ -51,6 +53,10 @@ class Attendance {
                 ];
             }
         }
+        $adv = $this->db->prepareSelect("SELECT employee_id, date, SUM(amount) amt FROM employee_advances WHERE company_id=? AND MONTH(date)=? AND YEAR(date)=? GROUP BY employee_id, date", [$companyId, $month, $year])->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($adv as $a) { if (isset($grid[$a['employee_id']])) $grid[$a['employee_id']]['advances'][$a['date']] = (float)$a['amt']; }
+        $out = $this->db->prepareSelect("SELECT employee_id, SUM(amount-deducted_amount) amt FROM employee_advances WHERE company_id=? AND status IN ('approved','pending') GROUP BY employee_id", [$companyId])->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($out as $o) { if (isset($grid[$o['employee_id']])) $grid[$o['employee_id']]['advance_outstanding'] = (float)$o['amt']; }
         return array_values($grid);
     }
 

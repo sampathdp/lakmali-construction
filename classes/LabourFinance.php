@@ -65,6 +65,39 @@ class LabourFinance
         $s->execute([$this->company,$id,$amount,$date,trim((string)($input['notes']??'')),$method,trim((string)($input['reference_number']??''))?:null,$key]);
         return (int)$this->pdo->lastInsertId();
     }
+    public function advances($employeeId,$month,$year)
+    {
+        $month=(int)$month; $year=(int)$year;
+        if ($month<1 || $month>12 || $year<2000 || $year>2100) throw new InvalidArgumentException('Invalid month.');
+        $start=sprintf('%04d-%02d-01',$year,$month); $end=(new DateTimeImmutable($start))->modify('+1 month')->format('Y-m-d');
+        $q=$this->pdo->prepare('SELECT id,date,amount,deducted_amount,payment_method,reference_number,notes,status FROM employee_advances WHERE company_id=? AND employee_id=? AND date>=? AND date<? ORDER BY date,id');
+        $q->execute([$this->company,(int)$employeeId,$start,$end]);
+        $o=$this->row("SELECT COALESCE(SUM(amount-deducted_amount),0) total FROM employee_advances WHERE company_id=? AND employee_id=? AND status IN ('approved','pending')",[$this->company,(int)$employeeId]);
+        return ['rows'=>$q->fetchAll(PDO::FETCH_ASSOC),'outstanding'=>(float)$o['total']];
+    }
+    private function editableAdvance($id)
+    {
+        $a=$this->row('SELECT * FROM employee_advances WHERE id=? AND company_id=?',[(int)$id,$this->company]);
+        if (!$a) throw new InvalidArgumentException('Advance not found.');
+        if ((float)$a['deducted_amount']>0 || $a['status']==='deducted') throw new InvalidArgumentException('Advance already deducted from salary; cannot change.');
+        return $a;
+    }
+    public function updateAdvance($input)
+    {
+        $a=$this->editableAdvance($input['id']??0);
+        $amount=$this->money($input['amount']??-1); $method=$input['payment_method']??'';
+        if ($amount<=0 || !in_array($method,['cash','bank'],true)) throw new InvalidArgumentException('Invalid advance.');
+        $s=$this->pdo->prepare('UPDATE employee_advances SET amount=?,payment_method=?,reference_number=?,notes=? WHERE id=? AND company_id=? AND deducted_amount=0');
+        $s->execute([$amount,$method,trim((string)($input['reference_number']??''))?:null,trim((string)($input['notes']??'')),$a['id'],$this->company]);
+        return (int)$a['id'];
+    }
+    public function deleteAdvance($id)
+    {
+        $a=$this->editableAdvance($id);
+        $s=$this->pdo->prepare('DELETE FROM employee_advances WHERE id=? AND company_id=? AND deducted_amount=0');
+        $s->execute([$a['id'],$this->company]);
+        return (int)$a['id'];
+    }
     public function summary($employeeId,$month,$year)
     {
         $month=(int)$month; $year=(int)$year;

@@ -27,6 +27,23 @@ try {
         AuditLog::logCreate($companyId,'employee_advances',$advanceId,'Employee advance recorded');
         echo json_encode(['status'=>'success','message'=>'Advance saved']);
     }
+    elseif ($action === 'advances') {
+        requirePagePermission('View');
+        $d=(new LabourFinance())->advances((int)($_GET['employee_id']??0),(int)($_GET['month']??date('m')),(int)($_GET['year']??date('Y')));
+        echo json_encode(['status'=>'success','data'=>$d]);
+    }
+    elseif ($action === 'advance_update') {
+        requirePagePermission('Edit');
+        $id=(new LabourFinance())->updateAdvance($_POST);
+        AuditLog::logUpdate($companyId,'employee_advances',$id,'Employee advance updated');
+        echo json_encode(['status'=>'success','message'=>'Advance updated']);
+    }
+    elseif ($action === 'advance_delete') {
+        requirePagePermission('Edit');
+        $id=(new LabourFinance())->deleteAdvance($_POST['id']??0);
+        AuditLog::logDelete($companyId,'employee_advances',$id,'Employee advance deleted');
+        echo json_encode(['status'=>'success','message'=>'Advance deleted']);
+    }
     elseif ($action === 'mark' || $action === 'batch') {
         requirePagePermission('Edit');
         $entries=$action==='batch' ? json_decode($_POST['entries']??'[]',true) : [[
