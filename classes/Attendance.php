@@ -61,8 +61,9 @@ class Attendance {
     }
 
     public function getProjectGrid($companyId, $projectId, $month, $year) {
-        $rows = $this->db->prepareSelect("SELECT e.id employee_id, e.name, a.date, a.status, a.ot_hours, a.project_id, a.total_cost, a.daily_rate, a.ot_rate, a.notes
+        $rows = $this->db->prepareSelect("SELECT e.id employee_id, e.name, a.date, a.status, a.ot_hours, a.project_id, a.total_cost, a.daily_rate, a.ot_rate, a.notes, p.name project_name
             FROM employee_attendance a JOIN employees e ON e.id=a.employee_id AND e.company_id=a.company_id
+            LEFT JOIN projects p ON p.id=a.project_id AND p.company_id=a.company_id
             WHERE a.company_id=? AND MONTH(a.date)=? AND YEAR(a.date)=?
               AND a.employee_id IN (SELECT employee_id FROM employee_attendance WHERE company_id=? AND project_id=? AND MONTH(date)=? AND YEAR(date)=?)
             ORDER BY e.name, a.date", [$companyId, $month, $year, $companyId, $projectId, $month, $year])->fetchAll(PDO::FETCH_ASSOC);
@@ -70,7 +71,7 @@ class Attendance {
         foreach ($rows as $r) {
             $id = $r['employee_id'];
             if (!isset($grid[$id])) $grid[$id] = ['id' => $id, 'name' => $r['name'], 'attendance' => [], 'advances' => [], 'cost' => 0, 'days' => 0];
-            $grid[$id]['attendance'][$r['date']] = ['status' => $r['status'], 'ot_hours' => $r['ot_hours'], 'project_id' => (int)$r['project_id'], 'daily_rate' => $r['daily_rate'], 'ot_rate' => $r['ot_rate'], 'notes' => $r['notes']];
+            $grid[$id]['attendance'][$r['date']] = ['status' => $r['status'], 'ot_hours' => $r['ot_hours'], 'project_id' => (int)$r['project_id'], 'project_name' => $r['project_name'], 'daily_rate' => $r['daily_rate'], 'ot_rate' => $r['ot_rate'], 'notes' => $r['notes']];
             if ((int)$r['project_id'] === (int)$projectId) {
                 $grid[$id]['cost'] += (float)$r['total_cost'];
                 $grid[$id]['days'] += $r['status'] === 'present' ? 1 : ($r['status'] === 'half_day' ? 0.5 : 0);

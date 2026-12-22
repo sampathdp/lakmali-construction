@@ -399,7 +399,7 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                                         <tbody id="paBody"><tr><td class="py-4 text-muted">Loading...</td></tr></tbody>
                                     </table>
                                 </div>
-                                <div class="px-3 py-2 small text-muted"><i class="fas fa-check text-success"></i> Present &nbsp; <b>&frac12;</b> Half day &nbsp; <i class="fas fa-times text-danger"></i> Absent &nbsp; <i class="fas fa-coins text-primary"></i> Advance paid &nbsp; <span class="text-secondary">&bull;</span> Marked on another project</div>
+                                <div class="px-3 py-2 small text-muted"><i class="fas fa-check text-success"></i> Present &nbsp; <b>&frac12;</b> Half day &nbsp; <i class="fas fa-times text-danger"></i> Absent &nbsp; <i class="fas fa-coins text-primary"></i> Advance paid &nbsp; <span class="badge bg-light text-dark border">ABC</span> Worked on another project that day <span id="paOtherLegend" class="ms-2"></span></div>
                             </div>
                         </div>
 

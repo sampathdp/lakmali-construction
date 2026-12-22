@@ -33,6 +33,7 @@
         const body = document.getElementById('paBody');
         if (!state.grid.length) { body.innerHTML = `<tr><td colspan="${days + 3}" class="py-4 text-muted">No attendance marked on this project this month</td></tr>`; return; }
         body.innerHTML = '';
+        const others = {};
         state.grid.forEach(emp => {
             const tr = body.insertRow();
             tr.insertCell().outerHTML = `<td class="text-start fw-semibold text-nowrap">${esc(emp.name)}</td>`;
@@ -43,7 +44,14 @@
                 td.style.cursor = 'pointer';
                 const other = a && a.project_id !== projectId;
                 if (a) {
-                    if (other) td.innerHTML = '<span class="text-secondary" title="Marked on another project">&bull;</span>';
+                    if (other) {
+                        const nm = a.project_name || 'Other project';
+                        const code = nm.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase();
+                        let hs = 0; for (const ch of nm) hs = (hs * 31 + ch.charCodeAt(0)) % 360;
+                        others[nm] = { code, hs };
+                        const st = a.status === 'absent' ? 'Absent' : a.status === 'half_day' ? 'Half day' : 'Present';
+                        td.innerHTML = `<span class="badge" style="background:hsl(${hs},55%,92%);color:hsl(${hs},60%,30%);font-size:.65rem" title="${esc(nm)} - ${st}">${esc(code)}${a.status === 'half_day' ? ' &frac12;' : ''}</span>`;
+                    }
                     else if (a.status === 'present') td.innerHTML = '<i class="fas fa-check text-success"></i>';
                     else if (a.status === 'half_day') td.innerHTML = '<b class="text-warning">&frac12;</b>';
                     else td.innerHTML = '<i class="fas fa-times text-danger"></i>';
@@ -56,6 +64,7 @@
             tr.insertCell().textContent = emp.days;
             const c = tr.insertCell(); c.className = 'text-end'; c.textContent = emp.cost.toFixed(2);
         });
+        document.getElementById('paOtherLegend').innerHTML = Object.entries(others).map(([nm, o]) => `<span class="badge me-1" style="background:hsl(${o.hs},55%,92%);color:hsl(${o.hs},60%,30%)">${esc(o.code)}</span>${esc(nm)}`).join(' &nbsp; ');
     }
 
     function fillEmployees() {
