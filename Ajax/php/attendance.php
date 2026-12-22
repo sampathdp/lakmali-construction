@@ -27,6 +27,11 @@ try {
         AuditLog::logCreate($companyId,'employee_advances',$advanceId,'Employee advance recorded');
         echo json_encode(['status'=>'success','message'=>'Advance saved']);
     }
+    elseif ($action === 'project_grid') {
+        requirePagePermission('View');
+        $data = $attendance->getProjectGrid($companyId, (int)($_GET['project_id'] ?? 0), (int)($_GET['month'] ?? date('m')), (int)($_GET['year'] ?? date('Y')));
+        echo json_encode(['status' => 'success', 'data' => $data]);
+    }
     elseif ($action === 'advances') {
         requirePagePermission('View');
         $d=(new LabourFinance())->advances((int)($_GET['employee_id']??0),(int)($_GET['month']??date('m')),(int)($_GET['year']??date('Y')));

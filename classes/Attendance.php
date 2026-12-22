@@ -60,6 +60,30 @@ class Attendance {
         return array_values($grid);
     }
 
+    public function getProjectGrid($companyId, $projectId, $month, $year) {
+        $rows = $this->db->prepareSelect("SELECT e.id employee_id, e.name, a.date, a.status, a.ot_hours, a.project_id, a.total_cost, a.daily_rate, a.ot_rate, a.notes
+            FROM employee_attendance a JOIN employees e ON e.id=a.employee_id AND e.company_id=a.company_id
+            WHERE a.company_id=? AND MONTH(a.date)=? AND YEAR(a.date)=?
+              AND a.employee_id IN (SELECT employee_id FROM employee_attendance WHERE company_id=? AND project_id=? AND MONTH(date)=? AND YEAR(date)=?)
+            ORDER BY e.name, a.date", [$companyId, $month, $year, $companyId, $projectId, $month, $year])->fetchAll(PDO::FETCH_ASSOC);
+        $grid = [];
+        foreach ($rows as $r) {
+            $id = $r['employee_id'];
+            if (!isset($grid[$id])) $grid[$id] = ['id' => $id, 'name' => $r['name'], 'attendance' => [], 'advances' => [], 'cost' => 0, 'days' => 0];
+            $grid[$id]['attendance'][$r['date']] = ['status' => $r['status'], 'ot_hours' => $r['ot_hours'], 'project_id' => (int)$r['project_id'], 'daily_rate' => $r['daily_rate'], 'ot_rate' => $r['ot_rate'], 'notes' => $r['notes']];
+            if ((int)$r['project_id'] === (int)$projectId) {
+                $grid[$id]['cost'] += (float)$r['total_cost'];
+                $grid[$id]['days'] += $r['status'] === 'present' ? 1 : ($r['status'] === 'half_day' ? 0.5 : 0);
+            }
+        }
+        if ($grid) {
+            $adv = $this->db->prepareSelect("SELECT employee_id, date, SUM(amount) amt FROM employee_advances WHERE company_id=? AND MONTH(date)=? AND YEAR(date)=? GROUP BY employee_id, date", [$companyId, $month, $year])->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($adv as $a) { if (isset($grid[$a['employee_id']])) $grid[$a['employee_id']]['advances'][$a['date']] = (float)$a['amt']; }
+        }
+        $emps = $this->db->prepareSelect("SELECT id, name, daily_rate, rate, salary_type, ot_rate FROM employees WHERE company_id=? AND status='active' ORDER BY name", [$companyId])->fetchAll(PDO::FETCH_ASSOC);
+        return ['grid' => array_values($grid), 'employees' => $emps];
+    }
+
     public function getEmployeeAttendanceSummary($companyId, $employeeId, $month, $year) {
         $query = "SELECT status, SUM(ot_hours) as total_ot, COUNT(*) as count
                   FROM employee_attendance

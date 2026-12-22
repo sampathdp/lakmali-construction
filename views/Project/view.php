@@ -234,7 +234,7 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                             <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-materials" type="button"><i class="fas fa-truck-ramp-box"></i>Materials</button></li>
                             <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-subs" type="button"><i class="fas fa-people-carry-box"></i>Subcontractors</button></li>
                             <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-site" type="button"><i class="fas fa-warehouse"></i>Site stock &amp; machines</button></li>
-                            <li class="nav-item"><a class="nav-link" href="../Employee/attendance.php?project_id=<?= (int)$project->id ?>"><i class="fas fa-user-check"></i>Mark attendance</a></li>
+                            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-attendance" type="button"><i class="fas fa-user-check"></i>Attendance</button></li>
                         </ul>
                     </div>
 
@@ -378,6 +378,28 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
                                         <tbody></tbody>
                                     </table>
                                 </div>
+                            </div>
+                        </div>
+
+                        <!-- ATTENDANCE -->
+                        <div class="tab-pane fade" id="tab-attendance">
+                            <div class="pv-panel">
+                                <div class="pv-panel-head">
+                                    <h6><span class="ico ic-blue"><i class="fas fa-user-check"></i></span><span>Attendance sheet<br><small>This project only</small></span></h6>
+                                    <div class="d-flex gap-2 align-items-center flex-wrap">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" id="paPrev"><i class="fas fa-chevron-left"></i></button>
+                                        <input type="month" id="paMonth" class="form-control form-control-sm" style="width:auto">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" id="paNext"><i class="fas fa-chevron-right"></i></button>
+                                        <?php if (hasPagePermission('Edit')): ?><button type="button" class="btn btn-sm btn-primary" id="paMarkBtn"><i class="fas fa-plus me-1"></i>Mark attendance / advance</button><?php endif; ?>
+                                    </div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-sm text-center align-middle mb-0" style="font-size:.82rem">
+                                        <thead id="paHead"></thead>
+                                        <tbody id="paBody"><tr><td class="py-4 text-muted">Loading...</td></tr></tbody>
+                                    </table>
+                                </div>
+                                <div class="px-3 py-2 small text-muted"><i class="fas fa-check text-success"></i> Present &nbsp; <b>&frac12;</b> Half day &nbsp; <i class="fas fa-times text-danger"></i> Absent &nbsp; <i class="fas fa-coins text-primary"></i> Advance paid &nbsp; <span class="text-secondary">&bull;</span> Marked on another project</div>
                             </div>
                         </div>
 
@@ -815,6 +837,46 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
         </div></div>
     </div>
 
+    <!-- Attendance + advance modal -->
+    <div class="modal fade" id="paModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Mark attendance / advance</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-7"><label class="form-label">Employee</label><select id="paEmp" class="form-select"></select></div>
+                    <div class="col-md-5"><label class="form-label">Date</label><input type="date" id="paDate" class="form-control"></div>
+                </div>
+                <div id="paOtherWarn" class="alert alert-warning py-2 d-none">Already marked on another project this day. Saving will move it to this project.</div>
+                <div class="row g-4">
+                    <div class="col-md-7">
+                        <h6 class="fw-bold mb-3">Attendance</h6>
+                        <div class="row g-3">
+                            <div class="col-4"><label class="form-label">Daily rate</label><input id="paRate" type="number" step="0.01" min="0" class="form-control"></div>
+                            <div class="col-4"><label class="form-label">OT rate</label><input id="paOtRate" type="number" step="0.01" min="0" class="form-control"></div>
+                            <div class="col-4"><label class="form-label">OT hours</label><input id="paOtHours" type="number" step="0.5" min="0" value="0" class="form-control"></div>
+                            <div class="col-12"><label class="form-label">Remarks</label><input id="paNotes" class="form-control"></div>
+                            <div class="col-4 d-grid"><button type="button" class="btn btn-outline-success" data-pa-status="present"><i class="fas fa-check-circle me-1"></i>Present</button></div>
+                            <div class="col-4 d-grid"><button type="button" class="btn btn-outline-warning" data-pa-status="half_day"><i class="fas fa-adjust me-1"></i>Half day</button></div>
+                            <div class="col-4 d-grid"><button type="button" class="btn btn-outline-danger" data-pa-status="absent"><i class="fas fa-times-circle me-1"></i>Absent</button></div>
+                        </div>
+                    </div>
+                    <div class="col-md-5">
+                        <h6 class="fw-bold mb-3">Advance payment</h6>
+                        <div class="row g-3">
+                            <div class="col-6"><label class="form-label">Amount</label><input id="paAdvAmount" type="number" step="0.01" min="0" class="form-control" placeholder="0.00"></div>
+                            <div class="col-6"><label class="form-label">Method</label><select id="paAdvMethod" class="form-select"><option value="cash">Cash</option><option value="bank">Bank</option></select></div>
+                            <div class="col-12"><label class="form-label">Reference</label><input id="paAdvRef" class="form-control"></div>
+                            <div class="col-12"><label class="form-label">Notes</label><input id="paAdvNotes" class="form-control"></div>
+                            <div class="col-12 d-grid"><button type="button" class="btn btn-outline-primary" id="paAdvSave"><i class="fas fa-hand-holding-usd me-1"></i><span id="paAdvBtnText">Save advance</span></button></div>
+                            <div class="col-12 d-none" id="paAdvCancel"><button type="button" class="btn btn-sm btn-link p-0" id="paAdvCancelBtn">Cancel edit</button></div>
+                            <div class="col-12"><div class="small text-muted mb-1">Outstanding advance: <strong id="paOutstanding">Rs. 0.00</strong></div><div id="paAdvList" class="small"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div></div>
+    </div>
+
     <input type="hidden" id="current_project_id" value="<?php echo $project->id; ?>">
     <script>window.PROJECT_STOCK_CAN = { create: <?php echo hasPagePermission('Create') ? 'true' : 'false'; ?>, edit: <?php echo hasPagePermission('Edit') ? 'true' : 'false'; ?> };</script>
 
@@ -825,6 +887,7 @@ if (!$project->id || (int)$project->company_id !== (int)$sessionCompanyId || !$p
     <script src="<?php echo ajax_asset('js/project_suborder.js'); ?>"></script>
     <script src="<?php echo ajax_asset('js/project_stock.js'); ?>"></script>
     <script src="<?php echo ajax_asset('js/receivables.js'); ?>"></script>
+    <script src="<?php echo ajax_asset('js/project_attendance.js'); ?>"></script>
 <script>
     (function(){
         document.addEventListener('click',function(e){
