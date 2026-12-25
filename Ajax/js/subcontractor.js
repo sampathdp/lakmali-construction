@@ -58,7 +58,7 @@ $(function () {
       const type = { bill: '<span class="badge bg-warning text-dark">Sub order</span>', advance: '<span class="badge bg-info text-dark">Advance</span>', payment: '<span class="badge bg-success">Payment</span>' };
       $('#ledgerRows').html(d.rows.map(x => `<tr><td>${esc(x.date)}</td><td>${esc(x.project_name)}</td><td>${type[x.type] || esc(x.type)}</td><td>${esc(x.reference || '')}</td>
         <td class="text-end">${Number(x.debit) ? money(x.debit) : ''}</td><td class="text-end">${Number(x.credit) ? money(x.credit) : ''}</td><td class="text-end fw-semibold">${money(x.balance)}</td>
-        <td>${x.attachment ? `<button class="btn btn-sm btn-link download" data-table="${x.type === 'bill' ? 'subcontractor_bills' : 'subcontractor_payments'}" data-id="${x.id}">File</button>` : ''}</td>
+        <td class="text-end">${x.attachment ? `<button class="btn btn-sm btn-link download" data-table="${x.type === 'bill' ? 'subcontractor_bills' : 'subcontractor_payments'}" data-id="${x.id}">File</button>` : ''}<div class="btn-group btn-group-sm"><button class="btn btn-outline-primary row-view" data-id="${x.id}" data-type="${x.type}">View</button>${window.SUB_CAN_DELETE ? `<button class="btn btn-outline-danger row-del" data-id="${x.id}" data-type="${x.type}">Delete</button>` : ''}</div></td>
         </tr>`).join('')
         || '<tr><td colspan="8" class="text-muted">No entries yet.</td></tr>');
     });
@@ -73,6 +73,26 @@ $(function () {
   $('#ledgerRows').on('click', '.download', function () {
     $.ajax({ url: endpoint, data: { action: 'attachment', table: $(this).data('table'), id: $(this).data('id') }, xhrFields: { responseType: 'blob' },
       success(blob) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'subcontractor-document'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); } });
+  });
+
+  // Bills and payments have separate id sequences, so match on type too.
+  const findRow = btn => ledgerRowsData.find(x => x.id == $(btn).data('id') && x.type === $(btn).data('type'));
+  const typeName = { bill: 'Sub order', advance: 'Advance', payment: 'Payment' };
+
+  $('#ledgerRows').on('click', '.row-view', function () {
+    const x = findRow(this);
+    const fields = [['Date', x.date], ['Project', x.project_name], ['Reference', x.reference], ['Method', x.payment_method], ['Amount', money(Number(x.debit) || x.credit)], ['Details', x.remarks]];
+    Swal.fire({ title: typeName[x.type] || x.type, html: `<table class="table table-sm text-start mb-0">${fields.filter(f => f[1]).map(([k, v]) => `<tr><th>${k}</th><td style="white-space:pre-wrap">${esc(v)}</td></tr>`).join('')}</table>` });
+  });
+
+  $('#ledgerRows').on('click', '.row-del', function () {
+    const x = findRow(this), bill = x.type === 'bill';
+    Swal.fire({ title: `Delete this ${typeName[x.type].toLowerCase()}?`, text: `${x.date} - ${money(Number(x.debit) || x.credit)}. This cannot be undone.`, icon: 'warning', showCancelButton: true, confirmButtonText: 'Delete', confirmButtonColor: '#dc3545' }).then(res => {
+      if (!res.isConfirmed) return;
+      $.ajax({ url: endpoint, type: 'POST', data: { action: bill ? 'delete_bill' : 'delete_payment', id: x.id }, dataType: 'json' })
+        .done(r => { if (r.status !== 'success') return toast('error', r.message); toast('success', r.message); loadLedger(); load(); })
+        .fail(xhr => toast('error', xhr.responseJSON?.message || 'Could not delete'));
+    });
   });
 
   load();

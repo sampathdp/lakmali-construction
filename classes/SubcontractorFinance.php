@@ -128,6 +128,20 @@ class SubcontractorFinance
         if ($old['attachment']) @unlink(BASE_PATH.'/uploads/subcontractors/'.$old['attachment']);
         return $old;
     }
+    // A ledger "Sub order" is a bill plus its project cost row (same request_key); remove both.
+    public function deleteBill($id)
+    {
+        $old=$this->row('SELECT * FROM subcontractor_bills WHERE id=? AND company_id=?',[(int)$id,$this->company]);
+        if (!$old) throw new InvalidArgumentException('Sub order not found.');
+        $this->pdo->beginTransaction();
+        try {
+            if ($old['request_key']) $this->pdo->prepare('DELETE FROM project_sub_orders WHERE request_key=? AND company_id=?')->execute([$old['request_key'],$this->company]);
+            $this->pdo->prepare('DELETE FROM subcontractor_bills WHERE id=? AND company_id=?')->execute([(int)$id,$this->company]);
+            $this->pdo->commit();
+        } catch (Throwable $e) { $this->pdo->rollBack(); throw $e; }
+        if ($old['attachment']) @unlink(BASE_PATH.'/uploads/subcontractors/'.$old['attachment']);
+        return $old;
+    }
     public function ledger($contractor,$project=0,$from='',$to='')
     {
         if (!$this->row('SELECT id FROM subcontractors WHERE id=? AND company_id=?',[$contractor,$this->company])) throw new InvalidArgumentException('Subcontractor not found.');

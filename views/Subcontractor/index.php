@@ -4,6 +4,7 @@ require_once '../../classes/Includes.php';
 
 requirePagePermission('View');
 $canEdit = hasPagePermission('Edit');
+$canDelete = hasPagePermission('Delete');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -108,7 +109,7 @@ $canEdit = hasPagePermission('Edit');
         </div></div>
     </div>
 
-    <script>window.SUB_CAN_EDIT = <?php echo $canEdit ? 'true' : 'false'; ?>;</script>
+    <script>window.SUB_CAN_EDIT = <?php echo $canEdit ? 'true' : 'false'; ?>; window.SUB_CAN_DELETE = <?php echo $canDelete ? 'true' : 'false'; ?>;</script>
     <?php include '../../includes/main-js.php'; ?>
     <script src="<?php echo ajax_asset('js/subcontractor.js'); ?>"></script>
 </body>

@@ -36,6 +36,10 @@ try {
         requirePagePermission('Delete');
         $old=$service->deletePayment((int)($_POST['id']??0));AuditLog::logDelete($_SESSION['company_id']??1,'subcontractor_payments',(int)$old['id'],'Subcontractor payment deleted');
         echo json_encode(['status'=>'success','message'=>'Payment deleted.']);
+    } elseif ($action==='delete_bill') {
+        requirePagePermission('Delete');
+        $old=$service->deleteBill((int)($_POST['id']??0));AuditLog::logDelete($_SESSION['company_id']??1,'subcontractor_bills',(int)$old['id'],'Subcontractor sub order deleted');
+        echo json_encode(['status'=>'success','message'=>'Sub order deleted.']);
     } elseif ($action==='overview') {
         requirePagePermission('View');
         echo json_encode(['status'=>'success','data'=>$service->overview((int)($_GET['project_id']??0),$_GET['from']??'',$_GET['to']??'')]);
@@ -48,7 +52,7 @@ try {
         header('Content-Type: '.(new finfo(FILEINFO_MIME_TYPE))->file($path));
         header('Content-Disposition: attachment; filename="subcontractor.'.pathinfo($path,PATHINFO_EXTENSION).'"');
         readfile($path);exit;
-    } else throw new InvalidArgumentException('Unsupported action. Financial records cannot be deleted.');
+    } else throw new InvalidArgumentException('Unsupported action.');
 } catch (Throwable $e) {
     http_response_code(400);
     echo json_encode(['status'=>'error','message'=>$e instanceof PDOException?'Duplicate reference or submission.':$e->getMessage()]);
