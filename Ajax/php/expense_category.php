@@ -41,7 +41,7 @@ try {
         case 'create':
             requirePagePermission('Create');
             $category->company_id = $_SESSION['company_id'];
-            $category->name = sanitizeInput($_POST['name'] ?? '');
+            $category->name = trim($_POST['name'] ?? '');
             
             if (empty($category->name)) {
                 throw new Exception("Name is required");
@@ -60,7 +60,7 @@ try {
             $cat = new ExpenseCategory($id);
             if (!$cat->id) throw new Exception("Category not found");
             
-            $cat->name = sanitizeInput($_POST['name'] ?? '');
+            $cat->name = trim($_POST['name'] ?? '');
             
             if (empty($cat->name)) {
                 throw new Exception("Name is required");
