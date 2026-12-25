@@ -10,7 +10,7 @@ try {
     $action=$_POST['action']??(($_GET['action']??'')==='list'?'list':'');
     if ($action==='list') {
         $allow('View');
-        echo json_encode(['status'=>'success','data'=>$service->all()]);
+        echo json_encode(['status'=>'success','data'=>$service->all(),'drivers'=>$service->drivers()]);
     } elseif ($action==='save') {
         $editing=(int)($_POST['id']??0)>0;
         $allow($editing?'Edit':'Create');
@@ -18,6 +18,18 @@ try {
         if ($editing) AuditLog::logUpdate($company,'driver_trips',$id,'driver',null,null,'Driver KM record updated');
         else AuditLog::logCreate($company,'driver_trips',$id,'Driver KM record added');
         echo json_encode(['status'=>'success','id'=>$id,'message'=>$editing?'Driver record updated.':'Driver record saved.']);
+    } elseif ($action==='save_driver') {
+        $editing=(int)($_POST['id']??0)>0;
+        $allow($editing?'Edit':'Create');
+        $id=$service->saveDriver($_POST);
+        if ($editing) AuditLog::logUpdate($company,'drivers',$id,'driver',null,null,'Driver updated');
+        else AuditLog::logCreate($company,'drivers',$id,'Driver saved');
+        echo json_encode(['status'=>'success','id'=>$id,'message'=>$editing?'Driver updated.':'Driver saved.']);
+    } elseif ($action==='remove_driver') {
+        $allow('Delete');
+        $old=$service->removeDriver((int)($_POST['id']??0));
+        AuditLog::logDelete($company,'drivers',(int)$old['id'],'Driver removed: '.$old['name']);
+        echo json_encode(['status'=>'success','message'=>'Driver removed.']);
     } elseif ($action==='delete') {
         $allow('Delete');
         $old=$service->delete((int)($_POST['id']??0));

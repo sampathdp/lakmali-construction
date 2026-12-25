@@ -43,7 +43,10 @@ $canDelete = hasPagePermission('Delete');
                             <h1 class="h3 fw-bold mb-0 text-white"><i class="fas fa-gas-pump me-2"></i>Drivers &amp; Fuel</h1>
                             <p class="text-white-50 mb-0 mt-1">Total = KM &times; fuel rate per KM</p>
                         </div>
-                        <?php if ($canCreate): ?><button type="button" class="btn btn-primary" id="addDriverBtn"><i class="fas fa-plus me-1"></i>Add driver KM</button><?php endif; ?>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-light" id="savedDriversBtn"><i class="fas fa-id-card me-1"></i>Saved drivers</button>
+                            <?php if ($canCreate): ?><button type="button" class="btn btn-primary" id="addDriverBtn"><i class="fas fa-plus me-1"></i>Add driver KM</button><?php endif; ?>
+                        </div>
                     </div>
 
                     <div class="data-card p-3">
@@ -81,7 +84,7 @@ $canDelete = hasPagePermission('Delete');
                 <div class="modal-body">
                     <input type="hidden" name="id">
                     <div class="row g-3">
-                        <div class="col-md-7"><label class="form-label" for="driver_name">Driver *</label><input id="driver_name" name="driver_name" list="driverNames" maxlength="150" class="form-control" autocomplete="off" required><datalist id="driverNames"></datalist></div>
+                        <div class="col-md-7"><label class="form-label" for="driver_id">Driver *</label><select id="driver_id" name="driver_id" class="form-select" required></select><div class="form-text d-none" id="noDriversHint">Add a driver under Saved drivers first.</div></div>
                         <div class="col-md-5"><label class="form-label" for="driver_date">Date *</label><input type="date" id="driver_date" name="date" class="form-control" required></div>
                         <div class="col-md-6"><label class="form-label" for="driver_km">KM *</label><input type="number" id="driver_km" name="km" min="0.01" max="99999999.99" step="0.01" class="form-control" placeholder="0.00" required></div>
                         <div class="col-md-6"><label class="form-label" for="driver_rate">Fuel rate (Rs. per KM) *</label><input type="number" id="driver_rate" name="rate" min="0.01" max="99999999.99" step="0.01" class="form-control" placeholder="0.00" required></div>
@@ -94,7 +97,24 @@ $canDelete = hasPagePermission('Delete');
         </div></div>
     </div>
 
-    <script>window.DRIVER_CAN = { edit: <?php echo $canEdit ? 'true' : 'false'; ?>, delete: <?php echo $canDelete ? 'true' : 'false'; ?> };</script>
+    <div class="modal fade" id="savedDriversModal" tabindex="-1" aria-labelledby="savedDriversLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="savedDriversLabel">Saved drivers</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body">
+                <?php if ($canCreate || $canEdit): ?>
+                <form id="savedDriverForm" class="row g-2 mb-3">
+                    <input type="hidden" name="id">
+                    <div class="col-7"><label class="form-label" for="saved_name">Name *</label><input id="saved_name" name="name" maxlength="150" class="form-control" autocomplete="off" required></div>
+                    <div class="col-5"><label class="form-label" for="saved_rate">Usual rate / KM</label><input type="number" id="saved_rate" name="rate" min="0.01" max="99999999.99" step="0.01" class="form-control" placeholder="Optional"></div>
+                    <div class="col-12 text-end"><button type="button" class="btn btn-sm btn-outline-secondary d-none" id="savedDriverCancel">Cancel edit</button> <button type="submit" class="btn btn-sm btn-primary" id="savedDriverSave">Save driver</button></div>
+                </form>
+                <?php endif; ?>
+                <div class="table-responsive"><table class="table table-hover"><thead><tr><th>Name</th><th class="num">Usual rate / KM</th><th class="text-end">Actions</th></tr></thead><tbody id="savedDriverRows"></tbody></table></div>
+            </div>
+        </div></div>
+    </div>
+
+    <script>window.DRIVER_CAN = { create: <?php echo $canCreate ? 'true' : 'false'; ?>, edit: <?php echo $canEdit ? 'true' : 'false'; ?>, delete: <?php echo $canDelete ? 'true' : 'false'; ?> };</script>
     <?php include '../../includes/main-js.php'; ?>
     <script src="<?php echo ajax_asset('js/driver.js'); ?>"></script>
 </body>
